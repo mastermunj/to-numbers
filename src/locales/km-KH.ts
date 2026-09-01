@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -9,6 +15,7 @@ export default class Locale implements LocaleInterface {
       singular: 'រៀល',
       symbol: '៛',
       fractionalUnit: {
+        // Sen (100 sen = 1 riel) — rarely used in practice
         name: 'សេន',
         plural: 'សេន',
         singular: 'សេន',
@@ -38,6 +45,7 @@ export default class Locale implements LocaleInterface {
       { number: 50, value: 'ហាសិប' },
       { number: 40, value: 'សែសិប' },
       { number: 30, value: 'សាមសិប' },
+      // 20 is irregular in Khmer (not "two-ten")
       { number: 20, value: 'ម្ភៃ' },
       { number: 19, value: 'ដប់ប្រាំបួន' },
       { number: 18, value: 'ដប់ប្រាំបី' },
@@ -49,6 +57,7 @@ export default class Locale implements LocaleInterface {
       { number: 12, value: 'ដប់ពីរ' },
       { number: 11, value: 'ដប់មួយ' },
       { number: 10, value: 'ដប់' },
+      // 6–9 are composed from 5+units in Khmer
       { number: 9, value: 'ប្រាំបួន' },
       { number: 8, value: 'ប្រាំបី' },
       { number: 7, value: 'ប្រាំពីរ' },
@@ -60,10 +69,16 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'មួយ' },
       { number: 0, value: 'សូន្យ' },
     ],
+    // 100 is in the <=100 fast path and returns just 'រយ'; exactWordsMapping corrects
+    // the standalone case to 'មួយ រយ' (one hundred).
     exactWordsMapping: [{ number: 100, value: 'មួយរយ' }],
   };
 }
 
+/**
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only km-KH.
+ */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
     super(options);
@@ -71,8 +86,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -66,6 +72,48 @@ export default class Locale implements LocaleInterface {
       { number: 0, value: 'Нула' },
     ],
     exactWordsMapping: [{ number: 100, value: 'Сто' }],
+    pluralForms: {
+      1000: {
+        paucal: 'Хиляди',
+        plural: 'Хиляди',
+      },
+      1000000: {
+        paucal: 'Милиона',
+        plural: 'Милиона',
+      },
+      1000000000: {
+        paucal: 'Милиарда',
+        plural: 'Милиарда',
+      },
+      1000000000000: {
+        paucal: 'Трилиона',
+        plural: 'Трилиона',
+      },
+      1000000000000000: {
+        paucal: 'Квадрилиона',
+        plural: 'Квадрилиона',
+      },
+    },
+    paucalConfig: {
+      min: 2,
+      max: 4,
+    },
+    ignoreOneForWords: [
+      'Сто',
+      'Двеста',
+      'Триста',
+      'Четиристотин',
+      'Петстотин',
+      'Шестстотин',
+      'Седемстотин',
+      'Осемстотин',
+      'Деветстотин',
+      'Хиляда',
+      'Милион',
+      'Милиард',
+      'Трилион',
+      'Квадрилион',
+    ],
     ordinalWordsMapping: [
       { number: 1000000000000000, value: 'Квадрилионен' },
       { number: 1000000000000, value: 'Трилионен' },
@@ -111,48 +159,6 @@ export default class Locale implements LocaleInterface {
       { number: 0, value: 'Нулев' },
     ],
     ordinalExactWordsMapping: [{ number: 100, value: 'Стотен' }],
-    pluralForms: {
-      1000: {
-        paucal: 'Хиляди',
-        plural: 'Хиляди',
-      },
-      1000000: {
-        paucal: 'Милиона',
-        plural: 'Милиона',
-      },
-      1000000000: {
-        paucal: 'Милиарда',
-        plural: 'Милиарда',
-      },
-      1000000000000: {
-        paucal: 'Трилиона',
-        plural: 'Трилиона',
-      },
-      1000000000000000: {
-        paucal: 'Квадрилиона',
-        plural: 'Квадрилиона',
-      },
-    },
-    paucalConfig: {
-      min: 2,
-      max: 4,
-    },
-    ignoreOneForWords: [
-      'Сто',
-      'Двеста',
-      'Триста',
-      'Четиристотин',
-      'Петстотин',
-      'Шестстотин',
-      'Седемстотин',
-      'Осемстотин',
-      'Деветстотин',
-      'Хиляда',
-      'Милион',
-      'Милиард',
-      'Трилион',
-      'Квадрилион',
-    ],
     fractionDenominatorMapping: {
       1: { singular: 'Десетина', plural: 'Десетини' },
       2: { singular: 'Стотина', plural: 'Стотини' },
@@ -165,8 +171,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need bg-BG locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only bg-BG.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -175,8 +181,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -423,9 +429,9 @@ const testFractionDecimals: [string, number][] = [
   ['Нуль Цэлых Тры Дзясятых', 0.3],
   ['Нуль Цэлых Адзін Сотая', 0.01],
   ['Нуль Цэлых Тры Сотых', 0.03],
-  ['Нуль Цэлых Адзін Тысачная', 0.001],
-  ['Нуль Цэлых Тры Тысачных', 0.003],
-  ['Нуль Цэлых Адзін Дзесяцітысачная', 0.0001],
+  ['Нуль Цэлых Адзін Тысячная', 0.001],
+  ['Нуль Цэлых Тры Тысячных', 0.003],
+  ['Нуль Цэлых Адзін Дзесяцітысячная', 0.0001],
   ['Нуль Цэлых Тры Дзесяцітысачных', 0.0003],
   ['Нуль Цэлых Адзін Статысачная', 0.00001],
   ['Нуль Цэлых Тры Статысачных', 0.00003],

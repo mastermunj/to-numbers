@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -163,22 +169,22 @@ export default class Locale implements LocaleInterface {
       { number: 3, value: 'Derde' },
       { number: 2, value: 'Tweede' },
       { number: 1, value: 'Eerste' },
-      { number: 0, value: 'Nulste' },
+      { number: 0, value: 'Nulde' },
     ],
     fractionDenominatorMapping: {
-      1: { singular: 'Tenth', plural: 'Tenths' },
-      2: { singular: 'Hundredth', plural: 'Hundredths' },
-      3: { singular: 'Thousandth', plural: 'Thousandths' },
-      4: { singular: 'Ten-Thousandth', plural: 'Ten-Thousandths' },
-      5: { singular: 'Hundred-Thousandth', plural: 'Hundred-Thousandths' },
-      6: { singular: 'Millionth', plural: 'Millionths' },
+      1: { singular: 'Tiende', plural: 'Tiende' },
+      2: { singular: 'Honderdste', plural: 'Honderdste' },
+      3: { singular: 'Duisendste', plural: 'Duisendste' },
+      4: { singular: 'Tienduisendste', plural: 'Tienduisendste' },
+      5: { singular: 'Honderdduisendste', plural: 'Honderdduisendste' },
+      6: { singular: 'Miljoenste', plural: 'Miljoenste' },
     },
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need af-ZA locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only af-ZA.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -187,8 +193,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -10,8 +16,8 @@ export default class Locale implements LocaleInterface {
       symbol: 'රු',
       fractionalUnit: {
         name: 'සත',
-        singular: 'සත',
         plural: 'සත',
+        singular: 'සත',
         symbol: '',
       },
     },
@@ -21,6 +27,12 @@ export default class Locale implements LocaleInterface {
       only: '',
       point: 'දශම',
     },
+    ordinalSuffix: 'වැනි',
+    ordinalExactWordsMapping: [
+      { number: 1, value: 'පළමු' },
+      { number: 2, value: 'දෙවෙනි' },
+      { number: 3, value: 'තෙවෙනි' },
+    ],
     numberWordsMapping: [
       { number: 1000000000000, value: 'ට්‍රිලියනය' },
       { number: 1000000000, value: 'බිලියනය' },
@@ -48,23 +60,20 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'එක' },
       { number: 0, value: 'ශූන්‍ය' },
     ],
+    // 100 = සිය (not "එක සිය"), 1000 = දාහ (not "එක දාහ"), 100000 = ලක්ෂය (not "එක ලක්ෂය")
     ignoreOneForWords: ['සිය', 'දාහ', 'ලක්ෂය'],
+    // 11 and 12 are irregular — must use exactWordsMapping so that 13–19 compose
+    // correctly from 10 + unit rather than 12 + unit (which would be wrong).
     exactWordsMapping: [
       { number: 12, value: 'දොළොස' },
       { number: 11, value: 'එකොළොස' },
-    ],
-    ordinalSuffix: 'වැනි',
-    ordinalExactWordsMapping: [
-      { number: 1, value: 'පළමු' },
-      { number: 2, value: 'දෙවෙනි' },
-      { number: 3, value: 'තෙවෙනි' },
     ],
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need si-LK locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only si-LK.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -73,8 +82,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

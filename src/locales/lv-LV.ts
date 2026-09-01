@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -47,7 +53,7 @@ export default class Locale implements LocaleInterface {
       { number: 17, value: 'septiņpadsmit' },
       { number: 16, value: 'sešpadsmit' },
       { number: 15, value: 'piecpadsmit' },
-      { number: 14, value: 'četrdpadsmit' },
+      { number: 14, value: 'četrpadsmit' },
       { number: 13, value: 'trīspadsmit' },
       { number: 12, value: 'divpadsmit' },
       { number: 11, value: 'vienpadsmit' },
@@ -63,6 +69,40 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'viens', feminineValue: 'viena' },
       { number: 0, value: 'nulle' },
     ],
+    ordinalWordsMapping: [
+      { number: 1000000000, value: 'miljardais' },
+      { number: 1000000, value: 'miljonais' },
+      { number: 1000, value: 'tūkstošais' },
+      { number: 100, value: 'simtais' },
+      { number: 90, value: 'deviņdesmitais' },
+      { number: 80, value: 'astoņdesmitais' },
+      { number: 70, value: 'septiņdesmitais' },
+      { number: 60, value: 'sešdesmitais' },
+      { number: 50, value: 'piecdesmitais' },
+      { number: 40, value: 'četrdesmitais' },
+      { number: 30, value: 'trīsdesmitais' },
+      { number: 20, value: 'divdesmitais' },
+      { number: 19, value: 'deviņpadsmitais' },
+      { number: 18, value: 'astoņpadsmitais' },
+      { number: 17, value: 'septiņpadsmitais' },
+      { number: 16, value: 'sešpadsmitais' },
+      { number: 15, value: 'piecpadsmitais' },
+      { number: 14, value: 'četrpadsmitais' },
+      { number: 13, value: 'trīspadsmitais' },
+      { number: 12, value: 'divpadsmitais' },
+      { number: 11, value: 'vienpadsmitais' },
+      { number: 10, value: 'desmitais' },
+      { number: 9, value: 'devītais' },
+      { number: 8, value: 'astotais' },
+      { number: 7, value: 'septītais' },
+      { number: 6, value: 'sestais' },
+      { number: 5, value: 'piektais' },
+      { number: 4, value: 'ceturtais' },
+      { number: 3, value: 'trešais' },
+      { number: 2, value: 'otrais' },
+      { number: 1, value: 'pirmais' },
+      { number: 0, value: 'nulltais' },
+    ],
     ignoreOneForWords: [
       'simtu',
       'divi simti',
@@ -77,38 +117,6 @@ export default class Locale implements LocaleInterface {
     exactWordsMapping: [{ number: 100, value: 'Simtu' }],
     pluralMark: 'i',
     pluralWords: ['kvadriljon', 'triljon', 'miljard'],
-    ordinalWordsMapping: [
-      { number: 1000000, value: 'Miljontais' },
-      { number: 1000, value: 'Tūkstošais' },
-      { number: 100, value: 'Simtais' },
-      { number: 90, value: 'Deviņdesmitais' },
-      { number: 80, value: 'Astoņdesmitais' },
-      { number: 70, value: 'Septiņdesmitais' },
-      { number: 60, value: 'Sešdesmitais' },
-      { number: 50, value: 'Piecdesmitais' },
-      { number: 40, value: 'Četrdesmitais' },
-      { number: 30, value: 'Trīsdesmitais' },
-      { number: 20, value: 'Divdesmitais' },
-      { number: 19, value: 'Deviņpadsmitais' },
-      { number: 18, value: 'Astoņpadsmitais' },
-      { number: 17, value: 'Septiņpadsmitais' },
-      { number: 16, value: 'Sešpadsmitais' },
-      { number: 15, value: 'Piecpadsmitais' },
-      { number: 14, value: 'Četrpadsmitais' },
-      { number: 13, value: 'Trīspadsmitais' },
-      { number: 12, value: 'Divpadsmitais' },
-      { number: 11, value: 'Vienpadsmitais' },
-      { number: 10, value: 'Desmitais' },
-      { number: 9, value: 'Devītais' },
-      { number: 8, value: 'Astotais' },
-      { number: 7, value: 'Septītais' },
-      { number: 6, value: 'Sestais' },
-      { number: 5, value: 'Piektais' },
-      { number: 4, value: 'Ceturtais' },
-      { number: 3, value: 'Trešais' },
-      { number: 2, value: 'Otrais' },
-      { number: 1, value: 'Pirmais' },
-    ],
     fractionDenominatorMapping: {
       1: { singular: 'Desmitdaļa', plural: 'Desmitdaļas' },
       2: { singular: 'Simtdaļa', plural: 'Simtdaļas' },
@@ -121,8 +129,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need lv-LV locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only lv-LV.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -131,8 +139,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

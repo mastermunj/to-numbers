@@ -41,6 +41,12 @@ describe('CLI', () => {
     expect(logSpy).toHaveBeenCalledWith('100');
   });
 
+  test('rejects unknown input in strict mode', () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(runCli(['--words', 'One Banana', '--locale', 'en-US', '--strict'])).toBe(1);
+    expect(consoleErrorSpy).toHaveBeenCalledWith(expect.stringContaining('Unknown token'));
+  });
+
   test('returns 1 when --locale is missing a value', () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 

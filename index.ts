@@ -1,2 +1,10 @@
 export * from './src/ToNumbers.js';
-export type { ConverterOptions, ToNumbersOptions, ParseResult, CurrencyOptions } from './src/types.js';
+export type {
+  ConversionForm,
+  ConverterOptions,
+  ToNumbersOptions,
+  ParseResult,
+  CurrencyOptions,
+  NumberInput,
+  NumberResult,
+} from './src/types.js';

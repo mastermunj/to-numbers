@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -423,12 +429,12 @@ const testFractionDecimals: [string, number][] = [
   ['Zero Przecinek Trzy Dziesiąte', 0.3],
   ['Zero Przecinek Jeden Setna', 0.01],
   ['Zero Przecinek Trzy Setne', 0.03],
-  ['Zero Przecinek Jeden Tysiączna', 0.001],
-  ['Zero Przecinek Trzy Tysiączne', 0.003],
-  ['Zero Przecinek Jeden Dziesięciotysiączna', 0.0001],
-  ['Zero Przecinek Trzy Dziesięciotysiączne', 0.0003],
-  ['Zero Przecinek Jeden Stutysiączna', 0.00001],
-  ['Zero Przecinek Trzy Stutysiączne', 0.00003],
+  ['Zero Przecinek Jeden Tysięczna', 0.001],
+  ['Zero Przecinek Trzy Tysięczne', 0.003],
+  ['Zero Przecinek Jeden Dziesięciotysięczna', 0.0001],
+  ['Zero Przecinek Trzy Dziesięciotysięczne', 0.0003],
+  ['Zero Przecinek Jeden Stutysięczna', 0.00001],
+  ['Zero Przecinek Trzy Stutysięczne', 0.00003],
   ['Zero Przecinek Jeden Milionowa', 0.000001],
   ['Zero Przecinek Trzy Milionowe', 0.000003],
 ];

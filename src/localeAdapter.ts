@@ -126,6 +126,15 @@ export function buildWordToNumberMap(config: OriginalLocaleConfig, caseSensitive
     }
   }
 
+  if (config.pluralMark && config.pluralWordsOnlyWhenTrailing) {
+    for (const word of config.pluralWordsOnlyWhenTrailing) {
+      const baseNumber = wordToNumber.get(normalizeWord(word, caseSensitive));
+      if (baseNumber !== undefined) {
+        wordToNumber.set(normalizeWord(word + config.pluralMark, caseSensitive), baseNumber);
+      }
+    }
+  }
+
   // Add pluralForms (dual, paucal, plural variants for Arabic and similar)
   if (config.pluralForms) {
     for (const [numberStr, forms] of Object.entries(config.pluralForms)) {
@@ -158,6 +167,135 @@ export function buildWordToNumberMap(config: OriginalLocaleConfig, caseSensitive
   }
 
   return wordToNumber;
+}
+
+/** Build the same reverse vocabulary without coercing integer magnitudes to Number. */
+export function buildBigIntWordToNumberMap(
+  config: OriginalLocaleConfig,
+  caseSensitive: boolean = false,
+): Map<string, bigint> {
+  const map = new Map<string, bigint>();
+  const add = (word: string | undefined, value: number | bigint): void => {
+    if (word) {
+      map.set(normalizeWord(word, caseSensitive), BigInt(value));
+    }
+  };
+  const addMapping = (mapping: OriginalLocaleConfig['numberWordsMapping'][number]): void => {
+    for (const word of extractWordValue(mapping.value)) {
+      add(word, mapping.number);
+    }
+    add(mapping.singularValue, mapping.number);
+    add(mapping.feminineValue, mapping.number);
+    add(mapping.masculineValue, mapping.number);
+  };
+
+  for (const mapping of config.numberWordsMapping) {
+    addMapping(mapping);
+  }
+  for (const mapping of config.exactWordsMapping ?? []) {
+    for (const word of extractWordValue(mapping.value)) {
+      if (!word.includes(' ')) {
+        add(word, mapping.number);
+      }
+    }
+  }
+
+  if (config.pluralMark && config.pluralWords) {
+    for (const word of config.pluralWords) {
+      const base = map.get(normalizeWord(word, caseSensitive));
+      if (base !== undefined) {
+        add(word + config.pluralMark, base);
+      }
+    }
+  }
+
+  if (config.pluralMark && config.pluralWordsOnlyWhenTrailing) {
+    for (const word of config.pluralWordsOnlyWhenTrailing) {
+      const base = map.get(normalizeWord(word, caseSensitive));
+      if (base !== undefined) {
+        add(word + config.pluralMark, base);
+      }
+    }
+  }
+
+  for (const [numberText, forms] of Object.entries(config.pluralForms ?? {})) {
+    const base = BigInt(numberText);
+    const dual = forms.dual ? normalizeWord(forms.dual, caseSensitive) : undefined;
+    const paucal = forms.paucal ? normalizeWord(forms.paucal, caseSensitive) : undefined;
+    const plural = forms.plural ? normalizeWord(forms.plural, caseSensitive) : undefined;
+    if (dual) {
+      map.set(dual, dual !== paucal && dual !== plural ? base * 2n : base);
+    }
+    if (paucal) {
+      map.set(paucal, base);
+    }
+    if (plural) {
+      map.set(plural, base);
+    }
+  }
+
+  return map;
+}
+
+/** Extract exact scale magnitudes, including scales beyond Number.MAX_SAFE_INTEGER. */
+export function extractBigIntScaleWords(
+  config: OriginalLocaleConfig,
+  bigintWordToNumber: Map<string, bigint>,
+): Set<bigint> {
+  const scales = new Set(
+    config.numberWordsMapping.map(({ number }) => BigInt(number)).filter((number) => number >= 100n),
+  );
+  for (const forms of Object.values(config.pluralForms ?? {})) {
+    for (const word of [forms.dual, forms.paucal, forms.plural]) {
+      if (!word) {
+        continue;
+      }
+      const value = bigintWordToNumber.get(normalizeWord(word));
+      if (value !== undefined && value >= 100n) {
+        scales.add(value);
+      }
+    }
+  }
+  return scales;
+}
+
+/** Build exact ordinal vocabulary for BigInt-scale ordinal phrases. */
+export function buildBigIntOrdinalWordToNumberMap(
+  config: OriginalLocaleConfig,
+  caseSensitive: boolean = false,
+): Map<string, bigint> {
+  const map = new Map<string, bigint>();
+  for (const mapping of [...(config.ordinalWordsMapping ?? []), ...(config.ordinalExactWordsMapping ?? [])]) {
+    for (const word of extractWordValue(mapping.value)) {
+      map.set(normalizeWord(word, caseSensitive), BigInt(mapping.number));
+      const suffixes = config.ordinalGenderSuffixMapping;
+      if (suffixes && BigInt(mapping.number) !== 0n && word.endsWith(suffixes.masculine)) {
+        const feminineWord = word.slice(0, -suffixes.masculine.length) + suffixes.feminine;
+        map.set(normalizeWord(feminineWord, caseSensitive), BigInt(mapping.number));
+      }
+    }
+    if (mapping.feminineValue) {
+      map.set(normalizeWord(mapping.feminineValue, caseSensitive), BigInt(mapping.number));
+    }
+    if (mapping.masculineValue) {
+      map.set(normalizeWord(mapping.masculineValue, caseSensitive), BigInt(mapping.number));
+    }
+  }
+  return map;
+}
+
+/** Build whole-input exact cardinal phrases without making tokenization greedy. */
+export function buildExactWordToNumberMap(
+  config: OriginalLocaleConfig,
+  caseSensitive: boolean = false,
+): Map<string, bigint> {
+  const map = new Map<string, bigint>();
+  for (const mapping of config.exactWordsMapping ?? []) {
+    for (const word of extractWordValue(mapping.value)) {
+      map.set(normalizeWord(word, caseSensitive), BigInt(mapping.number));
+    }
+  }
+  return map;
 }
 
 /**
@@ -308,6 +446,36 @@ export function buildCurrencyWords(
   return { mainUnit, fractionalUnit };
 }
 
+/** Build exact currency phrases for locale forms that already encode 1-10. */
+export function buildCurrencySpecificForms(
+  config: OriginalLocaleConfig,
+  caseSensitive: boolean = false,
+): Map<string, { mainAmount: number; fractionalAmount: number }> {
+  const forms = new Map<string, { mainAmount: number; fractionalAmount: number }>();
+  const mainForms = Object.entries(config.currency.numberSpecificForms ?? {}).map(
+    ([amount, phrase]) => [Number(amount), normalizeWord(phrase, caseSensitive)] as const,
+  );
+  const fractionalForms = Object.entries(config.currency.fractionalUnit.numberSpecificForms ?? {}).map(
+    ([amount, phrase]) => [Number(amount), normalizeWord(phrase, caseSensitive)] as const,
+  );
+
+  for (const [mainAmount, phrase] of mainForms) {
+    forms.set(phrase, { mainAmount, fractionalAmount: 0 });
+  }
+  for (const [fractionalAmount, phrase] of fractionalForms) {
+    forms.set(phrase, { mainAmount: 0, fractionalAmount });
+  }
+
+  const separator = normalizeWord(config.texts.and, caseSensitive);
+  for (const [mainAmount, mainPhrase] of mainForms) {
+    for (const [fractionalAmount, fractionalPhrase] of fractionalForms) {
+      forms.set([mainPhrase, separator, fractionalPhrase].filter(Boolean).join(' '), { mainAmount, fractionalAmount });
+    }
+  }
+
+  return forms;
+}
+
 /**
  * Build ordinal word-to-number mapping from locale config
  */
@@ -324,6 +492,11 @@ export function buildOrdinalWordToNumberMap(
       for (const word of words) {
         const normalized = normalizeWord(word, caseSensitive);
         ordinalWordToNumber.set(normalized, toNumber(mapping.number));
+        const suffixes = config.ordinalGenderSuffixMapping;
+        if (suffixes && BigInt(mapping.number) !== 0n && word.endsWith(suffixes.masculine)) {
+          const feminineWord = word.slice(0, -suffixes.masculine.length) + suffixes.feminine;
+          ordinalWordToNumber.set(normalizeWord(feminineWord, caseSensitive), toNumber(mapping.number));
+        }
         // Also add feminineValue / masculineValue variants on ordinal entries
         if ((mapping as { feminineValue?: string }).feminineValue) {
           const fn = normalizeWord((mapping as { feminineValue: string }).feminineValue, caseSensitive);
@@ -345,6 +518,14 @@ export function buildOrdinalWordToNumberMap(
       for (const word of words) {
         const normalized = normalizeWord(word, caseSensitive);
         ordinalWordToNumber.set(normalized, toNumber(mapping.number));
+        const suffixes = config.ordinalGenderSuffixMapping;
+        /* v8 ignore next -- no current locale combines exact ordinals with generated gender suffixes */
+        if (suffixes && BigInt(mapping.number) !== 0n && word.endsWith(suffixes.masculine)) {
+          /* v8 ignore next */
+          const feminineWord = word.slice(0, -suffixes.masculine.length) + suffixes.feminine;
+          /* v8 ignore next */
+          ordinalWordToNumber.set(normalizeWord(feminineWord, caseSensitive), toNumber(mapping.number));
+        }
       }
     }
   }
@@ -401,13 +582,13 @@ export function buildFractionDenominatorMap(
   config: OriginalLocaleConfig,
   caseSensitive: boolean = false,
 ): Map<string, { places: number; isSingular: boolean }> | undefined {
-  if (!config.fractionDenominatorMapping) {
+  if (!config.fractionDenominatorMapping && !config.decimalLengthWordMapping) {
     return undefined;
   }
 
   const map = new Map<string, { places: number; isSingular: boolean }>();
 
-  for (const [placesStr, { singular, plural }] of Object.entries(config.fractionDenominatorMapping)) {
+  for (const [placesStr, { singular, plural }] of Object.entries(config.fractionDenominatorMapping ?? {})) {
     const places = Number.parseInt(placesStr, 10);
     /* v8 ignore next -- singular denominator presence is data-driven and covered via locale suites */
     if (singular) {
@@ -429,6 +610,13 @@ export function buildFractionDenominatorMap(
     }
   }
 
+  for (const [placesText, word] of Object.entries(config.decimalLengthWordMapping ?? {})) {
+    const places = Number.parseInt(placesText, 10);
+    if (word) {
+      map.set(normalizeWord(word, caseSensitive), { places, isSingular: false });
+    }
+  }
+
   return map.size > 0 ? map : undefined;
 }
 
@@ -440,11 +628,28 @@ export function buildParserLocaleConfig(
   caseSensitive: boolean = false,
 ): ParserLocaleConfig {
   const wordToNumber = buildWordToNumberMap(config, caseSensitive);
+  const bigintWordToNumber = buildBigIntWordToNumberMap(config, caseSensitive);
   const scaleWords = extractScaleWords(wordToNumber);
+  const bigintScaleWords = extractBigIntScaleWords(config, bigintWordToNumber);
   const impliedDualWords = extractImpliedDualWords(config, caseSensitive);
   const oneWords = extractOneWords(wordToNumber);
   const currencyWords = buildCurrencyWords(config, caseSensitive);
+  const currencySpecificForms = buildCurrencySpecificForms(config, caseSensitive);
   const ordinalWordToNumber = buildOrdinalWordToNumberMap(config, caseSensitive);
+  const bigintOrdinalWordToNumber = buildBigIntOrdinalWordToNumberMap(config, caseSensitive);
+  const exactWordToNumber = buildExactWordToNumberMap(config, caseSensitive);
+  // Some locale data intentionally reuses cardinal wording for an ordinal.
+  // The text is then ambiguous, so favor cardinal parsing unless the phrase has
+  // an ordinal-only marker (a token absent from the cardinal vocabulary).
+  for (const [phrase, ordinalValue] of bigintOrdinalWordToNumber) {
+    if (
+      bigintWordToNumber.get(phrase) === ordinalValue ||
+      phrase.split(' ').every((token) => bigintWordToNumber.has(token))
+    ) {
+      bigintOrdinalWordToNumber.delete(phrase);
+      ordinalWordToNumber.delete(phrase);
+    }
+  }
   const formalWordToNumber = buildFormalWordToNumberMap(config, caseSensitive);
   const fractionDenominatorMap = buildFractionDenominatorMap(config, caseSensitive);
 
@@ -462,7 +667,7 @@ export function buildParserLocaleConfig(
   // ============ PRE-COMPUTE CACHED VALUES FOR PERFORMANCE ============
 
   // Pre-sort phrases for tokenization (sorted by word count desc, then length desc)
-  const sortedPhrases = Array.from(wordToNumber.keys()).sort((a, b) => {
+  const sortedPhrases = [...new Set([...wordToNumber.keys(), ...bigintWordToNumber.keys()])].sort((a, b) => {
     const wordsA = a.split(/\s+/).length;
     const wordsB = b.split(/\s+/).length;
     if (wordsB !== wordsA) {
@@ -483,10 +688,12 @@ export function buildParserLocaleConfig(
     ...currencyWords.mainUnit,
     ...currencyWords.fractionalUnit,
     ...Array.from(ordinalWordToNumber.keys()),
+    ...(config.ordinalPrefix ? [normalizeWord(config.ordinalPrefix, caseSensitive)] : []),
+    ...(config.ordinalSuffix ? [normalizeWord(config.ordinalSuffix, caseSensitive)] : []),
   ].filter((w) => w.length > 0);
 
   // Pre-sort words for concatenated tokenization (sorted by length desc)
-  const allConcatenatedWords = [...Array.from(wordToNumber.keys()), ...specialWords];
+  const allConcatenatedWords = [...bigintWordToNumber.keys(), ...bigintOrdinalWordToNumber.keys(), ...specialWords];
   const sortedConcatenatedWords = allConcatenatedWords.sort((a, b) => b.length - a.length);
 
   // Create Set for O(1) 'and' word lookup
@@ -514,14 +721,49 @@ export function buildParserLocaleConfig(
     }
   }
 
+  const knownTokens = new Set<string>();
+  const addKnownPhrase = (phrase: string): void => {
+    knownTokens.add(phrase);
+    for (const token of phrase.split(/[\s-]+/)) {
+      /* v8 ignore next -- configured phrases are non-empty and the split expression coalesces separators */
+      if (token) {
+        knownTokens.add(token);
+      }
+    }
+  };
+  for (const phrase of [
+    ...wordToNumber.keys(),
+    ...bigintWordToNumber.keys(),
+    ...ordinalWordToNumber.keys(),
+    ...bigintOrdinalWordToNumber.keys(),
+    ...exactWordToNumber.keys(),
+    ...(formalWordToNumber?.keys() ?? []),
+    ...(fractionDenominatorMap?.keys() ?? []),
+    ...currencyWords.mainUnit,
+    ...currencyWords.fractionalUnit,
+    ...currencySpecificForms.keys(),
+    ...texts.and,
+    ...texts.minus,
+    ...texts.point,
+    ...texts.only,
+  ]) {
+    addKnownPhrase(phrase);
+  }
+
   return {
     wordToNumber,
+    bigintWordToNumber,
+    bigintScaleWords,
+    bigintOrdinalWordToNumber,
+    exactWordToNumber,
     scaleWords,
     impliedDualWords,
     oneWords,
     usesPostfixOne,
     texts,
     currency: currencyWords,
+    currencySpecificForms,
+    currencyPrecision: config.currency.precision ?? 2,
     caseSensitive,
     trim: config.trim ?? false,
     scaleFirst: config.scaleFirst ?? false,
@@ -543,5 +785,6 @@ export function buildParserLocaleConfig(
     fractionalUnitSet,
     mainUnitMultiWord,
     fractionalUnitMultiWord,
+    knownTokens,
   };
 }

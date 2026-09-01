@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -355,8 +361,8 @@ const testOrdinals: [string, number][] = [
   ['Octavo', 8],
   ['Noveno', 9],
   ['Décimo', 10],
-  ['Undécimo', 11],
-  ['Duodécimo', 12],
+  ['Decimoprimero', 11],
+  ['Decimosegundo', 12],
   ['Decimotercero', 13],
   ['Decimocuarto', 14],
   ['Decimoquinto', 15],

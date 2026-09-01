@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -183,12 +189,37 @@ export default class Locale implements LocaleInterface {
         plural: 'تريليون',
       },
     },
+    paucalConfig: {
+      min: 3,
+      max: 10,
+    },
+    ignoreOneForWords: ['ألف', 'مائة', 'مليون', 'مليار', 'تريليون', 'كوادريليون'],
+    namedLessThan1000: true,
+    splitWord: 'و',
     ordinalWordsMapping: [
+      { number: 1000000000000000, value: 'الكوادريليون' },
       { number: 1000000000000, value: 'التريليون' },
       { number: 1000000000, value: 'المليار' },
       { number: 1000000, value: 'المليون' },
       { number: 1000, value: 'الألف' },
       { number: 100, value: 'المائة' },
+      { number: 90, value: 'التسعون' },
+      { number: 80, value: 'الثمانون' },
+      { number: 70, value: 'السبعون' },
+      { number: 60, value: 'الستون' },
+      { number: 50, value: 'الخمسون' },
+      { number: 40, value: 'الأربعون' },
+      { number: 30, value: 'الثلاثون' },
+      { number: 20, value: 'العشرون' },
+      { number: 19, value: 'التاسع عشر' },
+      { number: 18, value: 'الثامن عشر' },
+      { number: 17, value: 'السابع عشر' },
+      { number: 16, value: 'السادس عشر' },
+      { number: 15, value: 'الخامس عشر' },
+      { number: 14, value: 'الرابع عشر' },
+      { number: 13, value: 'الثالث عشر' },
+      { number: 12, value: 'الثاني عشر' },
+      { number: 11, value: 'الحادي عشر' },
       { number: 10, value: 'العاشر' },
       { number: 9, value: 'التاسع' },
       { number: 8, value: 'الثامن' },
@@ -201,19 +232,12 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'الأول' },
       { number: 0, value: 'الصفر' },
     ],
-    paucalConfig: {
-      min: 3,
-      max: 10,
-    },
-    ignoreOneForWords: ['ألف', 'مائة', 'مليون', 'مليار', 'تريليون', 'كوادريليون'],
-    namedLessThan1000: true,
-    splitWord: 'و',
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need ar-LB locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only ar-LB.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -222,8 +246,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

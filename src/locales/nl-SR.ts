@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -131,6 +137,8 @@ export default class Locale implements LocaleInterface {
     ],
     exactWordsMapping: [{ number: 100, value: 'Honderd' }],
     ordinalWordsMapping: [
+      { number: 1000000000000, value: 'Biljoenste' },
+      { number: 1000000000, value: 'Miljardste' },
       { number: 1000000, value: 'Miljoenste' },
       { number: 1000, value: 'Duizendste' },
       { number: 100, value: 'Honderdste' },
@@ -161,6 +169,7 @@ export default class Locale implements LocaleInterface {
       { number: 3, value: 'Derde' },
       { number: 2, value: 'Tweede' },
       { number: 1, value: 'Eerste' },
+      { number: 0, value: 'Nulde' },
     ],
     fractionDenominatorMapping: {
       1: { singular: 'Tiende', plural: 'Tienden' },
@@ -174,8 +183,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need nl-SR locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only nl-SR.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -184,8 +193,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -10,8 +16,8 @@ export default class Locale implements LocaleInterface {
       symbol: 'R',
       fractionalUnit: {
         name: 'Senti',
-        singular: 'Senti',
         plural: 'Senti',
+        singular: 'Senti',
         symbol: 'c',
       },
     },
@@ -21,6 +27,7 @@ export default class Locale implements LocaleInterface {
       only: '',
       point: 'Iphoyinti',
     },
+    splitWord: 'Na',
     numberWordsMapping: [
       { number: 1000000000000, value: 'Ithriliyoni' },
       { number: 1000000000, value: 'Ibhiliyoni' },
@@ -35,6 +42,7 @@ export default class Locale implements LocaleInterface {
       { number: 40, value: 'Amashumi Amane' },
       { number: 30, value: 'Amashumi Amathathu' },
       { number: 20, value: 'Amashumi Amabili' },
+      // 11–19 with conjugated connector na-/nan-/ne-
       { number: 19, value: 'Ishumi Nesishiyagalolunye' },
       { number: 18, value: 'Ishumi Nesishiyagalombili' },
       { number: 17, value: 'Ishumi Nesikhombisa' },
@@ -56,8 +64,9 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'Kunye' },
       { number: 0, value: 'Iqanda' },
     ],
+    // 100 = Ikhulu (not "Kunye Ikhulu"), 1000 = Inkulungwane (not "Kunye Inkulungwane"),
+    // 1M = Isigidi (not "Kunye Isigidi")
     ignoreOneForWords: ['Ikhulu', 'Inkulungwane', 'Isigidi'],
-    splitWord: 'Na',
     ordinalSuffix: 'okwesikhathi',
     ordinalWordsMapping: [
       { number: 1000, value: 'Kwenkulungwane' },
@@ -95,8 +104,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need zu-ZA locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only zu-ZA.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -105,8 +114,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -10,8 +16,8 @@ export default class Locale implements LocaleInterface {
       symbol: 'UZS',
       fractionalUnit: {
         name: 'Tiyin',
-        singular: 'Tiyin',
         plural: 'Tiyin',
+        singular: 'Tiyin',
         symbol: '',
       },
     },
@@ -47,8 +53,10 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'Bir' },
       { number: 0, value: 'Nol' },
     ],
+    // 100 = Yuz (not "Bir Yuz"), 1000 = Ming (not "Bir Ming")
     ignoreOneForWords: ['Yuz', 'Ming'],
     ordinalSuffix: 'inchi',
+    // Override for vowel-ending words where suffix must be '-nchi' not '-inchi'
     ordinalWordsMapping: [
       { number: 1000000000, value: 'Milliardinchi' },
       { number: 1000000, value: 'Millioninchi' },
@@ -81,8 +89,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need uz-UZ locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only uz-UZ.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -91,8 +99,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

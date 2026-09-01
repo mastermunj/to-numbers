@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -22,14 +28,16 @@ export default class Locale implements LocaleInterface {
       point: 'Virgule',
     },
     numberWordsMapping: [
+      { number: 1000000000000000000000000000n, value: 'Quadrilliard' },
+      { number: 1000000000000000000000000n, value: 'Quadrillion' },
+      { number: 1000000000000000000000n, value: 'Trilliard' },
+      { number: 1000000000000000000n, value: 'Trillion' },
       { number: 1000000000000000, value: 'Billiard' },
       { number: 1000000000000, value: 'Billion' },
       { number: 1000000000, value: 'Milliard' },
       { number: 1000000, value: 'Million' },
-      { number: 1000000, value: 'Millions' },
       { number: 1000, value: 'Mille' },
       { number: 100, value: 'Cent' },
-      { number: 100, value: 'Cents' }, // Plural form
       { number: 99, value: 'Quatre-Vingt-Dix-Neuf' },
       { number: 98, value: 'Quatre-Vingt-Dix-Huit' },
       { number: 97, value: 'Quatre-Vingt-Dix-Sept' },
@@ -49,8 +57,7 @@ export default class Locale implements LocaleInterface {
       { number: 83, value: 'Quatre-Vingt-Trois' },
       { number: 82, value: 'Quatre-Vingt-Deux' },
       { number: 81, value: 'Quatre-Vingt-Un' },
-      { number: 80, value: 'Quatre-Vingt' },
-      { number: 80, value: 'Quatre-Vingts' }, // Alternate form when alone or at end
+      { number: 80, value: ['Quatre-Vingt', 'Quatre-Vingts'] },
       { number: 79, value: 'Soixante-Dix-Neuf' },
       { number: 78, value: 'Soixante-Dix-Huit' },
       { number: 77, value: 'Soixante-Dix-Sept' },
@@ -60,7 +67,7 @@ export default class Locale implements LocaleInterface {
       { number: 73, value: 'Soixante-Treize' },
       { number: 72, value: 'Soixante-Douze' },
       { number: 71, value: 'Soixante Et Onze' },
-      { number: 70, value: 'Soixante-dix' },
+      { number: 70, value: 'Soixante-Dix' },
       { number: 69, value: 'Soixante-Neuf' },
       { number: 68, value: 'Soixante-Huit' },
       { number: 67, value: 'Soixante-Sept' },
@@ -135,8 +142,9 @@ export default class Locale implements LocaleInterface {
     ignoreOneForWords: ['Cent', 'Mille'],
     pluralMark: 's',
     pluralWords: ['Billiard', 'Billion', 'Milliard', 'Million'],
+    pluralWordsOnlyWhenTrailing: ['Cent'],
+    useTrailingForCurrency: true,
     ordinalWordsMapping: [
-      { number: 1000000000000000, value: 'Billiardième' },
       { number: 1000000000000, value: 'Billionième' },
       { number: 1000000000, value: 'Milliardième' },
       { number: 1000000, value: 'Millionième' },
@@ -183,8 +191,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need fr-FR locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only fr-FR.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -193,8 +201,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

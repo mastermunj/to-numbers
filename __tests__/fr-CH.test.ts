@@ -36,8 +36,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -55,7 +61,7 @@ const testIntegers: [string, number][] = [
   ['Cent Trente-Sept', 137],
   ['Sept Cents', 700],
   ['Mille Cent', 1100],
-  ['Quatre Mille Six Cents Quatre-Vingts', 4680],
+  ['Quatre Mille Six Cent Huitante', 4680],
   ['Soixante-Trois Mille Huit Cents Nonante-Deux', 63892],
   ['Deux Millions Sept Cent Quarante Et Un Mille Trente-Quatre', 2741034],
 ];

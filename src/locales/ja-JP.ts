@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -22,6 +28,11 @@ export default class Locale implements LocaleInterface {
       point: '点',
     },
     numberWordsMapping: [
+      { number: 100000000000000000000n, value: '垓' },
+      { number: 10000000000000000000n, value: '千京' },
+      { number: 1000000000000000000n, value: '百京' },
+      { number: 100000000000000000n, value: '十京' },
+      { number: 10000000000000000n, value: '京' },
       { number: 1000000000000000, value: '千兆' },
       { number: 100000000000000, value: '百兆' },
       { number: 10000000000000, value: '十兆' },
@@ -73,35 +84,34 @@ export default class Locale implements LocaleInterface {
       '百兆',
       '千兆',
     ],
-    trim: true,
     ordinalSuffix: '番目',
-    ordinalWordsMapping: [
-      { number: 100, value: '百番目' },
-      { number: 90, value: '九十番目' },
-      { number: 80, value: '八十番目' },
-      { number: 70, value: '七十番目' },
-      { number: 60, value: '六十番目' },
-      { number: 50, value: '五十番目' },
-      { number: 40, value: '四十番目' },
-      { number: 30, value: '三十番目' },
-      { number: 20, value: '二十番目' },
-      { number: 10, value: '十番目' },
-      { number: 9, value: '九番目' },
-      { number: 8, value: '八番目' },
-      { number: 7, value: '七番目' },
-      { number: 6, value: '六番目' },
-      { number: 5, value: '五番目' },
-      { number: 4, value: '四番目' },
-      { number: 3, value: '三番目' },
-      { number: 2, value: '二番目' },
+    ordinalExactWordsMapping: [
       { number: 1, value: '一番目' },
+      { number: 2, value: '二番目' },
+      { number: 3, value: '三番目' },
+      { number: 4, value: '四番目' },
+      { number: 5, value: '五番目' },
+      { number: 6, value: '六番目' },
+      { number: 7, value: '七番目' },
+      { number: 8, value: '八番目' },
+      { number: 9, value: '九番目' },
+      { number: 10, value: '十番目' },
+      { number: 20, value: '二十番目' },
+      { number: 30, value: '三十番目' },
+      { number: 40, value: '四十番目' },
+      { number: 50, value: '五十番目' },
+      { number: 60, value: '六十番目' },
+      { number: 70, value: '七十番目' },
+      { number: 80, value: '八十番目' },
+      { number: 90, value: '九十番目' },
+      { number: 100, value: '百番目' },
     ],
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need ja-JP locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only ja-JP.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -110,8 +120,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

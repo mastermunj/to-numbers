@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -57,19 +63,20 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'Bir' },
       { number: 0, value: 'Sıfır' },
     ],
+    ignoreOneForWords: ['Min'],
     ordinalWordsMapping: [
       { number: 1000000000000000, value: 'Katrilyonuncu' },
       { number: 1000000000000, value: 'Trilyonuncu' },
-      { number: 1000000000, value: 'Milyardinci' },
+      { number: 1000000000, value: 'Milyardıncı' },
       { number: 1000000, value: 'Milyonuncu' },
       { number: 1000, value: 'Mininci' },
-      { number: 100, value: 'Yüzinci' },
-      { number: 90, value: 'Doxsaninci' },
+      { number: 100, value: 'Yüzüncü' },
+      { number: 90, value: 'Doxsanıncı' },
       { number: 80, value: 'Səksəninci' },
       { number: 70, value: 'Yetmişinci' },
       { number: 60, value: 'Altmışıncı' },
-      { number: 50, value: 'Ǝllinci' },
-      { number: 40, value: 'Qırxinci' },
+      { number: 50, value: 'Əllinci' },
+      { number: 40, value: 'Qırxıncı' },
       { number: 30, value: 'Otuzuncu' },
       { number: 20, value: 'İyirminci' },
       { number: 19, value: 'On Doqquzuncu' },
@@ -93,13 +100,12 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'Birinci' },
       { number: 0, value: 'Sıfırıncı' },
     ],
-    ignoreOneForWords: ['Min'],
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need az-AZ locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only az-AZ.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -108,8 +114,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

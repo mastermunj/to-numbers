@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -380,18 +386,18 @@ describe('Test Ordinal Parse Result', () => {
 
 // Fraction denominator decimal tests (Phase 3)
 const testFractionDecimals: [string, number][] = [
-  ['Nul Punt Een Tenth', 0.1],
-  ['Nul Punt Drie Tenths', 0.3],
-  ['Nul Punt Een Hundredth', 0.01],
-  ['Nul Punt Drie Hundredths', 0.03],
-  ['Nul Punt Een Thousandth', 0.001],
-  ['Nul Punt Drie Thousandths', 0.003],
-  ['Nul Punt Een Ten-Thousandth', 0.0001],
-  ['Nul Punt Drie Ten-Thousandths', 0.0003],
-  ['Nul Punt Een Hundred-Thousandth', 0.00001],
-  ['Nul Punt Drie Hundred-Thousandths', 0.00003],
-  ['Nul Punt Een Millionth', 0.000001],
-  ['Nul Punt Drie Millionths', 0.000003],
+  ['Nul Punt Een Tiende', 0.1],
+  ['Nul Punt Drie Tiende', 0.3],
+  ['Nul Punt Een Honderdste', 0.01],
+  ['Nul Punt Drie Honderdste', 0.03],
+  ['Nul Punt Een Duisendste', 0.001],
+  ['Nul Punt Drie Duisendste', 0.003],
+  ['Nul Punt Een Tienduisendste', 0.0001],
+  ['Nul Punt Drie Tienduisendste', 0.0003],
+  ['Nul Punt Een Honderdduisendste', 0.00001],
+  ['Nul Punt Drie Honderdduisendste', 0.00003],
+  ['Nul Punt Een Miljoenste', 0.000001],
+  ['Nul Punt Drie Miljoenste', 0.000003],
 ];
 
 describe('Test Fraction Denominator Decimals', () => {

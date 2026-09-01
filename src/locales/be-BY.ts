@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -66,42 +72,6 @@ export default class Locale implements LocaleInterface {
       { number: 0, value: 'Нуль' },
     ],
     exactWordsMapping: [{ number: 100, value: 'Сто' }],
-    ordinalWordsMapping: [
-      { number: 1000000000000000, value: 'Квадрыльённы' },
-      { number: 1000000000000, value: 'Трыльённы' },
-      { number: 1000000000, value: 'Мільярдны' },
-      { number: 1000000, value: 'Мільённы' },
-      { number: 1000, value: 'Тысячны' },
-      { number: 100, value: 'Соты' },
-      { number: 90, value: 'Дзевяносты' },
-      { number: 80, value: 'Восемдзесяты' },
-      { number: 70, value: 'Семдзесяты' },
-      { number: 60, value: 'Шэсцьдзясяты' },
-      { number: 50, value: 'Пяцьдзясяты' },
-      { number: 40, value: 'Соракавы' },
-      { number: 30, value: 'Трыццацы' },
-      { number: 20, value: 'Дваццаты' },
-      { number: 19, value: 'Дзевятнаццаты' },
-      { number: 18, value: 'Васямнаццаты' },
-      { number: 17, value: 'Сямнаццаты' },
-      { number: 16, value: 'Шаснаццаты' },
-      { number: 15, value: 'Пятнаццаты' },
-      { number: 14, value: 'Чатырнаццаты' },
-      { number: 13, value: 'Трынаццаты' },
-      { number: 12, value: 'Дванаццаты' },
-      { number: 11, value: 'Адзінаццаты' },
-      { number: 10, value: 'Дзясяты' },
-      { number: 9, value: 'Дзевяты' },
-      { number: 8, value: 'Восьмы' },
-      { number: 7, value: 'Сядомы' },
-      { number: 6, value: 'Шосты' },
-      { number: 5, value: 'Пяты' },
-      { number: 4, value: 'Чацвёрты' },
-      { number: 3, value: 'Трэці' },
-      { number: 2, value: 'Другі' },
-      { number: 1, value: 'Першы' },
-      { number: 0, value: 'Нулявы' },
-    ],
     pluralForms: {
       1000: {
         paucal: 'Тысячы',
@@ -144,11 +114,56 @@ export default class Locale implements LocaleInterface {
       'Трыльён',
       'Квадрыльён',
     ],
+    ordinalWordsMapping: [
+      { number: 1000000000000000, value: 'Квадрыльённы' },
+      { number: 1000000000000, value: 'Трыльённы' },
+      { number: 1000000000, value: 'Мільярдны' },
+      { number: 1000000, value: 'Мільённы' },
+      { number: 1000, value: 'Тысячны' },
+      { number: 900, value: 'Дзевяцісоты' },
+      { number: 800, value: 'Васьмісоты' },
+      { number: 700, value: 'Сямісоты' },
+      { number: 600, value: 'Шасцісоты' },
+      { number: 500, value: 'Пяцісоты' },
+      { number: 400, value: 'Чатырохсоты' },
+      { number: 300, value: 'Трохсоты' },
+      { number: 200, value: 'Двухсоты' },
+      { number: 100, value: 'Соты' },
+      { number: 90, value: 'Дзевяносты' },
+      { number: 80, value: 'Васьмідзясяты' },
+      { number: 70, value: 'Сямідзясяты' },
+      { number: 60, value: 'Шасцідзясяты' },
+      { number: 50, value: 'Пяцідзясяты' },
+      { number: 40, value: 'Саракавы' },
+      { number: 30, value: 'Трыццаты' },
+      { number: 20, value: 'Дваццаты' },
+      { number: 19, value: 'Дзевятнаццаты' },
+      { number: 18, value: 'Васямнаццаты' },
+      { number: 17, value: 'Сямнаццаты' },
+      { number: 16, value: 'Шаснаццаты' },
+      { number: 15, value: 'Пятнаццаты' },
+      { number: 14, value: 'Чатырнаццаты' },
+      { number: 13, value: 'Трынаццаты' },
+      { number: 12, value: 'Дванаццаты' },
+      { number: 11, value: 'Адзінаццаты' },
+      { number: 10, value: 'Дзясяты' },
+      { number: 9, value: 'Дзявяты' },
+      { number: 8, value: 'Восьмы' },
+      { number: 7, value: 'Сёмы' },
+      { number: 6, value: 'Шосты' },
+      { number: 5, value: 'Пяты' },
+      { number: 4, value: 'Чацвёрты' },
+      { number: 3, value: 'Трэці' },
+      { number: 2, value: 'Другі' },
+      { number: 1, value: 'Першы' },
+      { number: 0, value: 'Нулявы' },
+    ],
+    ordinalExactWordsMapping: [{ number: 100, value: 'Соты' }],
     fractionDenominatorMapping: {
       1: { singular: 'Дзясятая', plural: 'Дзясятых' },
       2: { singular: 'Сотая', plural: 'Сотых' },
-      3: { singular: 'Тысачная', plural: 'Тысачных' },
-      4: { singular: 'Дзесяцітысачная', plural: 'Дзесяцітысачных' },
+      3: { singular: 'Тысячная', plural: 'Тысячных' },
+      4: { singular: 'Дзесяцітысячная', plural: 'Дзесяцітысачных' },
       5: { singular: 'Статысачная', plural: 'Статысачных' },
       6: { singular: 'Мільённая', plural: 'Мільённых' },
     },
@@ -157,8 +172,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need be-BY locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only be-BY.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -167,8 +182,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }
