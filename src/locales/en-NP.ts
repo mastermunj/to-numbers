@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -7,7 +13,7 @@ export default class Locale implements LocaleInterface {
       name: 'Rupee',
       plural: 'Rupees',
       singular: 'Rupee',
-      symbol: '₹',
+      symbol: 'Rs',
       fractionalUnit: {
         name: 'Paisa',
         singular: 'Paisa',
@@ -22,8 +28,11 @@ export default class Locale implements LocaleInterface {
       point: 'Point',
     },
     numberWordsMapping: [
-      { number: 1_00_00_00_00_000, value: 'Kharab' },
-      { number: 1_00_00_00_000, value: 'Arab' },
+      { number: 100000000000000000n, value: 'Shankh' },
+      { number: 1000000000000000n, value: 'Padma' },
+      { number: 10000000000000n, value: 'Neel' },
+      { number: 100000000000n, value: 'Kharab' },
+      { number: 1000000000n, value: 'Arab' },
       { number: 1_00_00_000, value: 'Crore' },
       { number: 1_00_000, value: 'Lakh' },
       { number: 1_000, value: 'Thousand' },
@@ -107,8 +116,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need en-NP locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only en-NP.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -117,8 +126,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

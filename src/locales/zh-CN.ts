@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -22,6 +28,11 @@ export default class Locale implements LocaleInterface {
       point: '点',
     },
     numberWordsMapping: [
+      { number: 100000000000000000000n, value: '垓' },
+      { number: 10000000000000000000n, value: '千京' },
+      { number: 1000000000000000000n, value: '百京' },
+      { number: 100000000000000000n, value: '十京' },
+      { number: 10000000000000000n, value: '京' },
       { number: 1000000000000000, value: '千兆' },
       { number: 100000000000000, value: '百兆' },
       { number: 10000000000000, value: '十兆' },
@@ -73,9 +84,8 @@ export default class Locale implements LocaleInterface {
       '百兆',
       '千兆',
     ],
-    trim: true,
     ordinalWordsMapping: [
-      { number: 100, value: '第一百' },
+      { number: 100, value: '第百' },
       { number: 90, value: '第九十' },
       { number: 80, value: '第八十' },
       { number: 70, value: '第七十' },
@@ -94,6 +104,28 @@ export default class Locale implements LocaleInterface {
       { number: 3, value: '第三' },
       { number: 2, value: '第二' },
       { number: 1, value: '第一' },
+      { number: 0, value: '第零' },
+    ],
+    ordinalExactWordsMapping: [
+      { number: 1, value: '第一' },
+      { number: 2, value: '第二' },
+      { number: 3, value: '第三' },
+      { number: 4, value: '第四' },
+      { number: 5, value: '第五' },
+      { number: 6, value: '第六' },
+      { number: 7, value: '第七' },
+      { number: 8, value: '第八' },
+      { number: 9, value: '第九' },
+      { number: 10, value: '第十' },
+      { number: 20, value: '第二十' },
+      { number: 30, value: '第三十' },
+      { number: 40, value: '第四十' },
+      { number: 50, value: '第五十' },
+      { number: 60, value: '第六十' },
+      { number: 70, value: '第七十' },
+      { number: 80, value: '第八十' },
+      { number: 90, value: '第九十' },
+      { number: 100, value: '第百' },
     ],
     formalConfig: {
       numberWordsMapping: [
@@ -213,8 +245,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need zh-CN locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only zh-CN.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -223,8 +255,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

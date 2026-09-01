@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -135,7 +141,31 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: ['Un', 'Uno'] },
     ],
     ignoreOneForWords: ['Cento', 'Mila'],
+    pluralForms: {
+      1000000: {
+        dual: 'Milioni',
+        paucal: 'Milioni',
+        plural: 'Milioni',
+      },
+      1000000000: {
+        dual: 'Miliardi',
+        paucal: 'Miliardi',
+        plural: 'Miliardi',
+      },
+      1000000000000: {
+        dual: 'Bilioni',
+        paucal: 'Bilioni',
+        plural: 'Bilioni',
+      },
+      1000000000000000: {
+        dual: 'Biliardi',
+        paucal: 'Biliardi',
+        plural: 'Biliardi',
+      },
+    },
     ordinalWordsMapping: [
+      { number: 1000000000000, value: 'Bilionesimo' },
+      { number: 1000000000, value: 'Miliardesimo' },
       { number: 1000000, value: 'Milionesimo' },
       { number: 1000, value: 'Millesimo' },
       { number: 100, value: 'Centesimo' },
@@ -166,29 +196,8 @@ export default class Locale implements LocaleInterface {
       { number: 3, value: 'Terzo' },
       { number: 2, value: 'Secondo' },
       { number: 1, value: 'Primo' },
+      { number: 0, value: 'Zero' },
     ],
-    pluralForms: {
-      1000000: {
-        dual: 'Milioni',
-        paucal: 'Milioni',
-        plural: 'Milioni',
-      },
-      1000000000: {
-        dual: 'Miliardi',
-        paucal: 'Miliardi',
-        plural: 'Miliardi',
-      },
-      1000000000000: {
-        dual: 'Bilioni',
-        paucal: 'Bilioni',
-        plural: 'Bilioni',
-      },
-      1000000000000000: {
-        dual: 'Biliardi',
-        paucal: 'Biliardi',
-        plural: 'Biliardi',
-      },
-    },
     fractionDenominatorMapping: {
       1: { singular: 'Decimo', plural: 'Decimi' },
       2: { singular: 'Centesimo', plural: 'Centesimi' },
@@ -201,8 +210,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need it-IT locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only it-IT.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -211,8 +220,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

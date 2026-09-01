@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -19,8 +25,26 @@ export default class Locale implements LocaleInterface {
       only: '',
       point: '점',
     },
+    ordinalSuffix: '번째',
     trim: true,
+    ordinalExactWordsMapping: [
+      { number: 10, value: '열째' },
+      { number: 9, value: '아홉째' },
+      { number: 8, value: '여덟째' },
+      { number: 7, value: '일곱째' },
+      { number: 6, value: '여섯째' },
+      { number: 5, value: '다섯째' },
+      { number: 4, value: '넷째' },
+      { number: 3, value: '셋째' },
+      { number: 2, value: '둘째' },
+      { number: 1, value: '첫째' },
+    ],
     numberWordsMapping: [
+      { number: 100000000000000000000n, value: '해' },
+      { number: 10000000000000000000n, value: '천경' },
+      { number: 1000000000000000000n, value: '백경' },
+      { number: 100000000000000000n, value: '십경' },
+      { number: 10000000000000000n, value: '경' },
       { number: 1000000000000, value: '조' },
       { number: 100000000, value: '억' },
       { number: 10000, value: '만' },
@@ -55,34 +79,12 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: '일' },
       { number: 0, value: '영' },
     ],
-    ordinalSuffix: '번째',
-    ordinalWordsMapping: [
-      { number: 100, value: '백번째' },
-      { number: 90, value: '구십번째' },
-      { number: 80, value: '팔십번째' },
-      { number: 70, value: '칠십번째' },
-      { number: 60, value: '육십번째' },
-      { number: 50, value: '오십번째' },
-      { number: 40, value: '사십번째' },
-      { number: 30, value: '삼십번째' },
-      { number: 20, value: '이십번째' },
-      { number: 10, value: '열번째' },
-      { number: 9, value: '아홉번째' },
-      { number: 8, value: '여덟번째' },
-      { number: 7, value: '일곱번째' },
-      { number: 6, value: '여섯번째' },
-      { number: 5, value: '다섯번째' },
-      { number: 4, value: '네번째' },
-      { number: 3, value: '세번째' },
-      { number: 2, value: '두번째' },
-      { number: 1, value: '첫번째' },
-    ],
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need ko-KR locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only ko-KR.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -91,8 +93,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

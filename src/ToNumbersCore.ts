@@ -24,9 +24,11 @@ import {
   type ParserLocaleConfig,
   type LocaleInterface,
   type ConstructorOf,
+  type NumberResult,
 } from './types.js';
-import { tokenize, tokenizeConcatenated, cleanInput } from './tokenizer.js';
+import { tokenize, tokenizeConcatenated, cleanInput, normalizeWord } from './tokenizer.js';
 import { buildParserLocaleConfig } from './localeAdapter.js';
+import { UnknownTokenError } from './errors.js';
 
 export const DefaultConverterOptions: ConverterOptions = {
   currency: false,
@@ -123,6 +125,16 @@ export class ToNumbersCore {
     });
   }
 
+  /** Resolve exact cardinal phrases without letting them greedily consume prefixes. */
+  protected getExactInteger(words: string, config: ParserLocaleConfig): NumberResult | null {
+    const key = normalizeWord(cleanInput(words), config.caseSensitive);
+    const value = config.exactWordToNumber.get(key);
+    if (value === undefined) {
+      return null;
+    }
+    return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value;
+  }
+
   /**
    * Tokenize using the formal word map (for Chinese 大写/大寫).
    * Falls back to null if no formalWordToNumber is configured.
@@ -144,9 +156,10 @@ export class ToNumbersCore {
    * Convert words to a number
    * Optimized: tokenizes once and reuses tokens for ordinal check and number parsing
    */
-  public convert(words: string, options: ConverterOptions = {}): number {
+  public convert(words: string, options: ConverterOptions = {}): NumberResult {
     // Fast path: avoid Object.assign when no options passed (common case)
-    const hasCustomOptions = options.currency !== undefined || options.currencyOptions !== undefined;
+    const hasCustomOptions =
+      options.currency !== undefined || options.currencyOptions !== undefined || options.strict !== undefined;
     const mergedOptions = hasCustomOptions
       ? Object.assign({}, this.options.converterOptions, options)
       : this.options.converterOptions;
@@ -162,7 +175,12 @@ export class ToNumbersCore {
 
     // Tokenize once and reuse for both ordinal check and number parsing
     const config = this.getParserConfig();
+    const exactIntegerValue = this.getExactInteger(words, config);
+    if (exactIntegerValue !== null) {
+      return exactIntegerValue;
+    }
     const tokens = this.getTokens(words);
+    this.assertKnownTokens(tokens, config, mergedOptions.strict);
 
     if (tokens.length === 0) {
       // Try formal tokenization (e.g., Chinese 大写)
@@ -171,6 +189,16 @@ export class ToNumbersCore {
         return this.parseNumberFromFormalTokens(formalTokens, config);
       }
       return 0;
+    }
+
+    const exactInteger = this.tryParseBigIntResult(tokens, config);
+    if (exactInteger !== null) {
+      return exactInteger.value;
+    }
+
+    const emittedFraction = this.tryParseEmittedFraction(tokens, config);
+    if (emittedFraction !== null) {
+      return emittedFraction;
     }
 
     // Try ordinal parsing first using pre-tokenized tokens
@@ -202,7 +230,8 @@ export class ToNumbersCore {
    */
   public parse(words: string, options: ConverterOptions = {}): ParseResult {
     // Fast path: avoid Object.assign when no options passed (common case)
-    const hasCustomOptions = options.currency !== undefined || options.currencyOptions !== undefined;
+    const hasCustomOptions =
+      options.currency !== undefined || options.currencyOptions !== undefined || options.strict !== undefined;
     const mergedOptions = hasCustomOptions
       ? Object.assign({}, this.options.converterOptions, options)
       : this.options.converterOptions;
@@ -217,7 +246,16 @@ export class ToNumbersCore {
 
     // Tokenize once and reuse
     const config = this.getParserConfig();
+    const exactIntegerValue = this.getExactInteger(words, config);
+    if (exactIntegerValue !== null) {
+      return {
+        value: exactIntegerValue,
+        isCurrency: false,
+        isNegative: false,
+      };
+    }
     const tokens = this.getTokens(words);
+    this.assertKnownTokens(tokens, config, mergedOptions.strict);
 
     if (tokens.length === 0) {
       const formalTokens = this.getFormalTokens(words);
@@ -234,6 +272,25 @@ export class ToNumbersCore {
         value: 0,
         isCurrency: false,
         isNegative: false,
+      };
+    }
+
+    const exactInteger = this.tryParseBigIntResult(tokens, config);
+    if (exactInteger !== null) {
+      return {
+        value: exactInteger.value,
+        isCurrency: false,
+        isNegative: exactInteger.value < 0n,
+        ...(exactInteger.isOrdinal ? { isOrdinal: true } : {}),
+      };
+    }
+
+    const emittedFraction = this.tryParseEmittedFraction(tokens, config);
+    if (emittedFraction !== null) {
+      return {
+        value: emittedFraction,
+        isCurrency: false,
+        isNegative: emittedFraction < 0,
       };
     }
 
@@ -277,6 +334,137 @@ export class ToNumbersCore {
     const config = this.getParserConfig();
     const tokens = this.getTokens(words);
     return this.parseNumberFromTokens(tokens, config);
+  }
+
+  /**
+   * Parse integer phrases that require exact arithmetic. The existing Number
+   * hot path remains unchanged for safe values and all decimal/currency input.
+   */
+  protected tryParseBigIntResult(
+    tokens: string[],
+    config: ParserLocaleConfig,
+  ): { value: bigint; isOrdinal: boolean } | null {
+    if (tokens.some((token) => config.texts.point.includes(token))) {
+      return null;
+    }
+
+    let start = 0;
+    let negative = false;
+    if (config.texts.minus.includes(tokens[0])) {
+      start = 1;
+      negative = true;
+    }
+    const numberTokens = start === 0 ? tokens : tokens.slice(start);
+    if (numberTokens.length === 0) {
+      return null;
+    }
+
+    const maximumSafe = BigInt(Number.MAX_SAFE_INTEGER);
+    const isUnsafeToken = (token: string): boolean =>
+      (config.bigintWordToNumber.get(token) ?? 0n) > maximumSafe ||
+      (config.bigintOrdinalWordToNumber.get(token) ?? 0n) > maximumSafe;
+    const hasUnsafeToken = numberTokens.some(isUnsafeToken);
+    const hasPotentiallyUnsafeToken =
+      hasUnsafeToken ||
+      numberTokens.some(
+        (token) =>
+          (config.bigintWordToNumber.get(token) ?? 0n) >= 1_000_000_000_000_000n ||
+          (config.bigintOrdinalWordToNumber.get(token) ?? 0n) >= 1_000_000_000_000_000n,
+      );
+
+    // Exact multi-word ordinals and composite ordinals ending in a mapped phrase.
+    for (let index = 0; index < numberTokens.length; index++) {
+      const phrase = numberTokens.slice(index).join(' ');
+      const ordinal = config.bigintOrdinalWordToNumber.get(phrase);
+      if (ordinal === undefined) {
+        continue;
+      }
+      if (ordinal <= maximumSafe && !hasPotentiallyUnsafeToken) {
+        return null;
+      }
+      const prefix = index === 0 ? 0n : this.parseBigIntIntegerTokens(numberTokens.slice(0, index), config);
+      const value = index > 0 && config.bigintScaleWords.has(ordinal) ? prefix * ordinal : prefix + ordinal;
+      if (value <= maximumSafe) {
+        return null;
+      }
+      return { value: negative ? -value : value, isOrdinal: true };
+    }
+
+    const lastToken = numberTokens.at(-1)!;
+    if (config.ordinalSuffix && lastToken.endsWith(config.ordinalSuffix)) {
+      const suffixIsSeparate = lastToken === config.ordinalSuffix && numberTokens.length > 1;
+      const base = suffixIsSeparate ? numberTokens.at(-2)! : lastToken.slice(0, -config.ordinalSuffix.length);
+      const ordinal = config.bigintWordToNumber.get(base);
+      if (ordinal !== undefined && (ordinal > maximumSafe || hasPotentiallyUnsafeToken)) {
+        const prefix = this.parseBigIntIntegerTokens(numberTokens.slice(0, suffixIsSeparate ? -2 : -1), config);
+        const value = prefix > 0n && config.bigintScaleWords.has(ordinal) ? prefix * ordinal : prefix + ordinal;
+        if (value <= maximumSafe) {
+          return null;
+        }
+        return { value: negative ? -value : value, isOrdinal: true };
+      }
+    }
+
+    if (!hasPotentiallyUnsafeToken) {
+      return null;
+    }
+    const value = this.parseBigIntIntegerTokens(numberTokens, config);
+    if (value <= maximumSafe) {
+      return null;
+    }
+    return { value: negative ? -value : value, isOrdinal: false };
+  }
+
+  /** Parse cardinal integer tokens using exact BigInt scale composition. */
+  protected parseBigIntIntegerTokens(tokens: string[], config: ParserLocaleConfig): bigint {
+    const filtered = tokens.filter((token) => !config.andWordsSet.has(token));
+
+    const parseRange = (start: number, end: number): bigint => {
+      if (start >= end) {
+        return 0n;
+      }
+
+      let highestIndex = -1;
+      let highestValue = 0n;
+      for (let index = start; index < end; index++) {
+        const value = config.bigintWordToNumber.get(filtered[index]);
+        if (value !== undefined && config.bigintScaleWords.has(value) && value > highestValue) {
+          highestIndex = index;
+          highestValue = value;
+        }
+      }
+
+      if (highestIndex === -1) {
+        let sum = 0n;
+        for (let index = start; index < end; index++) {
+          sum += config.bigintWordToNumber.get(filtered[index]) ?? 0n;
+        }
+        return sum;
+      }
+
+      const hasCoefficient = highestIndex > start;
+      let left = hasCoefficient ? parseRange(start, highestIndex) : 1n;
+      if (left === 0n) {
+        left = 1n;
+      }
+      if (!hasCoefficient && config.impliedDualWords.has(filtered[highestIndex])) {
+        left = 2n;
+      }
+
+      const rightStart = highestIndex + 1;
+      let right = parseRange(rightStart, end);
+      if (
+        config.usesPostfixOne &&
+        !hasCoefficient &&
+        end - rightStart === 1 &&
+        config.oneWords.has(filtered[rightStart])
+      ) {
+        right = 0n;
+      }
+      return left * highestValue + right;
+    };
+
+    return parseRange(0, filtered.length);
   }
 
   /**
@@ -580,22 +768,21 @@ export class ToNumbersCore {
       return null;
     }
 
-    // If the input contains a decimal point word, it's a decimal expression – not an ordinal
-    if (config.texts.point.length > 0) {
-      for (const token of tokens) {
-        if (config.texts.point.includes(token)) {
-          return null;
-        }
-      }
+    // Decimal expressions take precedence over ordinal-looking denominator
+    // words. This also covers locales such as Persian where "and" and the
+    // decimal separator are represented by the same word.
+    if (this.findPointIndexInRange(tokens, 0, tokens.length, config) !== -1) {
+      return null;
     }
 
-    // For short inputs (≤4 tokens), check full phrase first
-    // Multi-word ordinals like "one hundredth" are typically 2-3 words max
-    if (tokens.length <= 4) {
-      const fullPhrase = tokens.join(' ');
-      const exactMatch = config.ordinalWordToNumber.get(fullPhrase);
+    // Find the longest mapped ordinal suffix. This covers both complete phrases
+    // ("One Hundredth") and composites ("Twenty Na Farko").
+    for (let index = 0; index < tokens.length; index++) {
+      const phrase = tokens.slice(index).join(' ');
+      const exactMatch =
+        config.ordinalWordToNumber.get(phrase) ?? config.ordinalWordToNumber.get(tokens.slice(index).join(''));
       if (exactMatch !== undefined) {
-        return { isOrdinal: true, ordinalTokenIndex: 0, ordinalValue: exactMatch };
+        return { isOrdinal: true, ordinalTokenIndex: index, ordinalValue: exactMatch };
       }
     }
 
@@ -610,15 +797,14 @@ export class ToNumbersCore {
       return { isOrdinal: true, ordinalTokenIndex: -1 /* sentinel */, ordinalValue: 0 };
     }
 
-    // Check the last token for ordinal word
+    // Exact last-token ordinals are already handled by the longest-suffix loop.
     const lastToken = tokens[tokens.length - 1];
-    const ordinalValue = config.ordinalWordToNumber.get(lastToken);
-    if (ordinalValue !== undefined) {
-      return { isOrdinal: true, ordinalTokenIndex: tokens.length - 1, ordinalValue };
-    }
 
     // Check for suffix-based ordinal (e.g., "Millionth" = "Million" + "th")
     if (config.ordinalSuffix && lastToken.endsWith(config.ordinalSuffix)) {
+      if (lastToken === config.ordinalSuffix && tokens.length > 1) {
+        return { isOrdinal: true, ordinalTokenIndex: tokens.length - 1, ordinalValue: 0 };
+      }
       const baseWord = lastToken.slice(0, -config.ordinalSuffix.length);
       const baseValue = config.wordToNumber.get(baseWord);
       if (baseValue !== undefined) {
@@ -691,6 +877,9 @@ export class ToNumbersCore {
     // Parse the cardinal part (all tokens before the ordinal)
     const cardinalTokens = numberTokens.slice(0, ordinalInfo.ordinalTokenIndex);
     const cardinalPart = this.parseIntegerTokens(cardinalTokens, config);
+    if (cardinalPart > 0 && config.scaleWords.has(ordinalInfo.ordinalValue)) {
+      return cardinalPart * ordinalInfo.ordinalValue;
+    }
     return cardinalPart + ordinalInfo.ordinalValue;
   }
 
@@ -701,6 +890,8 @@ export class ToNumbersCore {
   protected parseCurrency(words: string, options: ConverterOptions): ParseResult {
     const config = this.getParserConfig();
     const tokens = this.getTokens(words);
+    this.assertKnownTokens(tokens, config, options.strict);
+    const precision = options.currencyOptions?.precision ?? config.currencyPrecision;
 
     if (tokens.length === 0) {
       return {
@@ -710,6 +901,8 @@ export class ToNumbersCore {
         currencyInfo: {
           mainAmount: 0,
           fractionalAmount: 0,
+          precision,
+          exactValue: '0',
         },
       };
     }
@@ -721,6 +914,42 @@ export class ToNumbersCore {
     if (config.texts.minus.includes(tokens[0])) {
       isNegative = true;
       tokenStart = 1;
+    }
+
+    if (!options.currencyOptions && config.currencySpecificForms.size > 0) {
+      const normalizedWords = normalizeWord(cleanInput(words), config.caseSensitive);
+      const minus = config.texts.minus[0];
+      const only = config.texts.only[0];
+      let currencyPhrase = normalizedWords;
+      if (minus && currencyPhrase.startsWith(`${minus} `)) {
+        currencyPhrase = currencyPhrase.slice(minus.length).trim();
+      }
+      /* v8 ignore next -- no current number-specific currency locale places "only" in front */
+      if (only && currencyPhrase.startsWith(`${only} `)) {
+        currencyPhrase = currencyPhrase.slice(only.length).trim();
+      }
+      if (only && currencyPhrase.endsWith(` ${only}`)) {
+        currencyPhrase = currencyPhrase.slice(0, -(only.length + 1)).trim();
+      }
+      const exactCurrency = config.currencySpecificForms.get(currencyPhrase);
+      if (exactCurrency) {
+        const unsignedValue = exactCurrency.mainAmount + exactCurrency.fractionalAmount / 10 ** precision;
+        return {
+          value: isNegative ? -unsignedValue : unsignedValue,
+          isCurrency: true,
+          isNegative,
+          currencyInfo: {
+            ...exactCurrency,
+            precision,
+            exactValue: this.formatExactCurrencyValue(
+              exactCurrency.mainAmount,
+              exactCurrency.fractionalAmount,
+              precision,
+              isNegative,
+            ),
+          },
+        };
+      }
     }
 
     // Check for "only" suffix
@@ -768,22 +997,53 @@ export class ToNumbersCore {
       );
     }
 
-    let mainAmount = 0;
+    // A fractional-unit word can also be a number word (French "Cent").
+    // When that creates an early false match, search again after the main unit.
+    if (
+      mainUnitMatch !== null &&
+      fractionalUnitMatch !== null &&
+      fractionalUnitMatch.startIndex < mainUnitMatch.endIndex
+    ) {
+      const currencyConfig = this.getCurrencyConfig(options);
+      fractionalUnitMatch = this.findCurrencyUnitInRange(
+        tokens,
+        mainUnitMatch.endIndex,
+        tokenEnd,
+        new Set(currencyConfig.fractionalUnit.filter((unit) => !unit.includes(' '))),
+        currencyConfig.fractionalUnit.filter((unit) => unit.includes(' ')).map((unit) => unit.split(' ')),
+      );
+    }
+
+    let mainAmount: NumberResult = 0;
     let fractionalAmount = 0;
 
     if (mainUnitMatch === null && fractionalUnitMatch === null) {
       // No currency units found, treat as plain number
-      mainAmount = this.parseIntegerTokensInRange(tokens, tokenStart, tokenEnd, config);
+      const numberTokens = tokens.slice(tokenStart, tokenEnd);
+      mainAmount =
+        this.tryParseBigIntResult(numberTokens, config)?.value ?? this.parseNumberFromTokens(numberTokens, config);
     } else if (mainUnitMatch !== null && fractionalUnitMatch === null) {
-      // Only main currency unit
-      mainAmount = this.parseIntegerTokensInRange(tokens, tokenStart, mainUnitMatch.startIndex, config);
+      // Only a main currency unit. Some locales emit a decimal/fraction before it,
+      // while others emit unnamed fractional digits after it.
+      const beforeMain = tokens.slice(tokenStart, mainUnitMatch.startIndex);
+      mainAmount =
+        this.tryParseBigIntResult(beforeMain, config)?.value ?? this.parseNumberFromTokens(beforeMain, config);
+      let trailingStart = mainUnitMatch.endIndex;
+      if (trailingStart < tokenEnd && config.andWordsSet.has(tokens[trailingStart])) {
+        trailingStart++;
+      }
+      if (trailingStart < tokenEnd) {
+        fractionalAmount = this.parseIntegerTokensInRange(tokens, trailingStart, tokenEnd, config);
+      }
     } else if (mainUnitMatch === null && fractionalUnitMatch !== null) {
       // Only fractional unit
       fractionalAmount = this.parseIntegerTokensInRange(tokens, tokenStart, fractionalUnitMatch.startIndex, config);
       /* v8 ignore start -- all currency-unit combinations are covered; V8 still attributes a synthetic branch here */
     } else if (mainUnitMatch !== null && fractionalUnitMatch !== null) {
       // Both units present
-      mainAmount = this.parseIntegerTokensInRange(tokens, tokenStart, mainUnitMatch.startIndex, config);
+      const mainTokens = tokens.slice(tokenStart, mainUnitMatch.startIndex);
+      mainAmount =
+        this.tryParseBigIntResult(mainTokens, config)?.value ?? this.parseNumberFromTokens(mainTokens, config);
 
       // Find "and" separator between main and fractional
       let fractionalStart = mainUnitMatch.endIndex;
@@ -800,18 +1060,48 @@ export class ToNumbersCore {
     }
     /* v8 ignore stop */
 
-    // Combine main and fractional amounts (always 2 decimal places for currency)
-    const value = mainAmount + fractionalAmount / 100;
+    // Respect the locale's fractional-unit precision (for example, OMR and IQD use 3).
+    const unsignedValue: NumberResult =
+      typeof mainAmount === 'bigint' && fractionalAmount === 0
+        ? mainAmount
+        : Number(mainAmount) + fractionalAmount / 10 ** precision;
+    const value = isNegative ? -unsignedValue : unsignedValue;
 
     return {
-      value: isNegative ? -value : value,
+      value,
       isCurrency: true,
       isNegative,
       currencyInfo: {
         mainAmount,
         fractionalAmount,
+        precision,
+        exactValue: this.formatExactCurrencyValue(mainAmount, fractionalAmount, precision, isNegative),
       },
     };
+  }
+
+  protected formatExactCurrencyValue(
+    mainAmount: NumberResult,
+    fractionalAmount: number,
+    precision: number,
+    isNegative: boolean,
+  ): string {
+    const sign = isNegative && (mainAmount !== 0 || fractionalAmount !== 0) ? '-' : '';
+    const integer = typeof mainAmount === 'bigint' ? mainAmount.toString() : Math.trunc(mainAmount).toString();
+    if (precision === 0 || fractionalAmount === 0) {
+      return sign + integer;
+    }
+    return `${sign}${integer}.${fractionalAmount.toString().padStart(precision, '0')}`;
+  }
+
+  protected assertKnownTokens(tokens: readonly string[], config: ParserLocaleConfig, strict?: boolean): void {
+    if (!strict) {
+      return;
+    }
+    const unknown = tokens.filter((token) => !config.knownTokens.has(token));
+    if (unknown.length > 0) {
+      throw new UnknownTokenError(this.options.localeCode ?? 'custom', [...new Set(unknown)]);
+    }
   }
 
   /**
@@ -1400,6 +1690,57 @@ export class ToNumbersCore {
     return null;
   }
 
+  /** Parse the positional fraction grammar emitted by to-words before ordinal detection. */
+  protected tryParseEmittedFraction(tokens: string[], config: ParserLocaleConfig): number | null {
+    if (!config.fractionDenominatorMap || tokens.length === 0) {
+      return null;
+    }
+
+    const isNegative = config.texts.minus.includes(tokens[0]);
+    const numberTokens = isNegative ? tokens.slice(1) : tokens;
+    if (numberTokens.length === 0) {
+      return null;
+    }
+
+    for (let separatorIndex = numberTokens.length - 1; separatorIndex >= 0; separatorIndex--) {
+      if (!config.andWordsSet.has(numberTokens[separatorIndex])) {
+        continue;
+      }
+      const fraction = this.tryParseFractionDecimal(numberTokens.slice(separatorIndex + 1), config, true);
+      if (fraction === null || fraction.value <= 0 || fraction.value >= 10 ** fraction.places) {
+        continue;
+      }
+      const integerTokens = numberTokens.slice(0, separatorIndex);
+      const integerValues = integerTokens
+        .filter((token) => !config.andWordsSet.has(token))
+        .map((token) => config.wordToNumber.get(token))
+        .filter((value): value is number => value !== undefined);
+      let validIntegerComposition = integerValues.length > 0;
+      for (let index = 1; index < integerValues.length; index++) {
+        if (integerValues[index] > integerValues[index - 1] && !config.scaleWords.has(integerValues[index])) {
+          validIntegerComposition = false;
+          break;
+        }
+      }
+      if (!validIntegerComposition) {
+        continue;
+      }
+      const integerPart = this.parseIntegerTokens(integerTokens, config);
+      const value = this.combineIntegerAndDecimal(integerPart, fraction.value, fraction.places);
+      return isNegative ? -value : value;
+    }
+
+    if (!config.ignoreZeroInDecimals) {
+      return null;
+    }
+    const fraction = this.tryParseFractionDecimal(numberTokens, config, true);
+    if (fraction === null || fraction.value <= 0 || fraction.value >= 10 ** fraction.places) {
+      return null;
+    }
+    const value = this.combineIntegerAndDecimal(0, fraction.value, fraction.places);
+    return isNegative ? -value : value;
+  }
+
   /**
    * Check if all tokens are single digit numbers (0-9)
    */
@@ -1456,7 +1797,21 @@ export class ToNumbersCore {
               for (let keyLen = maxKeyLen; keyLen >= 1; keyLen--) {
                 const denominatorKey = afterTokens.slice(afterTokens.length - keyLen).join(' ');
                 if (config.fractionDenominatorMap.has(denominatorKey)) {
-                  return i - start; // Found valid decimal point
+                  const numeratorTokens = afterTokens.slice(0, afterTokens.length - keyLen);
+                  const values = numeratorTokens
+                    .filter((token) => !config.andWordsSet.has(token))
+                    .map((token) => config.wordToNumber.get(token))
+                    .filter((value): value is number => value !== undefined);
+                  let validComposition = values.length > 0;
+                  for (let valueIndex = 1; valueIndex < values.length; valueIndex++) {
+                    if (values[valueIndex] > values[valueIndex - 1] && !config.scaleWords.has(values[valueIndex])) {
+                      validComposition = false;
+                      break;
+                    }
+                  }
+                  if (validComposition) {
+                    return i - start;
+                  }
                 }
               }
             }

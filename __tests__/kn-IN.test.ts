@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -343,16 +349,16 @@ describe('Test Negative Floats - Lowercase', () => {
 
 // Ordinal number tests
 const testOrdinals: [string, number][] = [
-  ['ಮೊದಲನೆಯ', 1],
-  ['ಎರಡನೆಯ', 2],
-  ['ಮೂರನೆಯ', 3],
-  ['ನಾಲ್ಕನೆಯ', 4],
-  ['ಐದನೆಯ', 5],
-  ['ಆರನೆಯ', 6],
-  ['ಏಳನೆಯ', 7],
-  ['ಎಂಟನೆಯ', 8],
-  ['ಒಂಬತ್ತನೆಯ', 9],
-  ['ಹತ್ತನೆಯ', 10],
+  ['ಮೊದಲನೇ', 1],
+  ['ಎರಡನೇ', 2],
+  ['ಮೂರನೇ', 3],
+  ['ನಾಲ್ಕನೇ', 4],
+  ['ಐದನೇ', 5],
+  ['ಆರನೇ', 6],
+  ['ಏಳನೇ', 7],
+  ['ಎಂಟನೇ', 8],
+  ['ಒಂಬತ್ತನೇ', 9],
+  ['ಹತ್ತನೇ', 10],
 ];
 
 describe('Test Ordinal Numbers', () => {
@@ -363,7 +369,7 @@ describe('Test Ordinal Numbers', () => {
 
 describe('Test Ordinal Parse Result', () => {
   test('parse returns isOrdinal true for ordinal input', () => {
-    const result = toNumbers.parse('ಮೊದಲನೆಯ');
+    const result = toNumbers.parse('ಮೊದಲನೇ');
     expect(result.value).toBe(1);
     expect(result.isOrdinal).toBe(true);
     expect(result.isCurrency).toBe(false);

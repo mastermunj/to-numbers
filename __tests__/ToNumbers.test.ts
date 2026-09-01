@@ -36,6 +36,14 @@ describe('ToNumbers Core Tests', () => {
     test('should throw error for object input', () => {
       expect(() => toNumbers.convert({} as unknown as string)).toThrow(/Invalid Input/);
     });
+
+    test('supports optional strict unknown-token validation', () => {
+      expect(toNumbers.convert('One Banana')).toBe(1);
+      expect(() => toNumbers.convert('One Banana', { strict: true })).toThrow(/Unknown token/);
+      expect(() => toNumbers.parse('Banana One Banana', { strict: true })).toThrow(/"banana"/);
+      expect(() => toNumbers.parse('Banana One Pear', { strict: true })).toThrow(/Unknown tokens/);
+      expect(toNumbers.convert('One Hundred Rupees Only', { currency: true, strict: true })).toBe(100);
+    });
   });
 
   describe('Locale Tests', () => {
@@ -712,12 +720,12 @@ describe('Tokenizer Extended Coverage', () => {
 
   describe('getWordVariations', () => {
     test('should return variations for a word', () => {
-      const variations = getWordVariations('one', false);
+      const variations = getWordVariations('one');
       expect(variations).toContain('one');
     });
 
     test('should handle case sensitive mode', () => {
-      const variations = getWordVariations('One', true);
+      const variations = getWordVariations('One');
       expect(variations).toContain('One');
     });
   });

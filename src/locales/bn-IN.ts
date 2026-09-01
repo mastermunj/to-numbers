@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -9,9 +15,9 @@ export default class Locale implements LocaleInterface {
       singular: 'টাকা',
       symbol: '৳',
       fractionalUnit: {
-        name: 'পয়সা',
-        singular: 'পয়সা',
-        plural: 'পয়সা',
+        name: 'পয়সা',
+        singular: 'পয়সা',
+        plural: 'পয়সা',
         symbol: '',
       },
     },
@@ -34,7 +40,7 @@ export default class Locale implements LocaleInterface {
       { number: 99, value: 'নিরানব্বই' },
       { number: 98, value: 'আটানব্বই' },
       { number: 97, value: 'সাতানব্বই' },
-      { number: 96, value: 'ছিয়ানব্বই' },
+      { number: 96, value: 'ছিয়ানব্বই' },
       { number: 95, value: 'পঁচানব্বই' },
       { number: 94, value: 'চুরানব্বই' },
       { number: 93, value: 'তিরানব্বই' },
@@ -133,9 +139,9 @@ export default class Locale implements LocaleInterface {
       { number: 0, value: 'শূন্য' },
     ],
     ordinalWordsMapping: [
-      { number: 10000000, value: 'এক কোটিতম' },
-      { number: 100000, value: 'এক লক্ষতম' },
-      { number: 1000, value: 'হাজারতম' },
+      { number: 10000000, value: 'কোটিতম' },
+      { number: 100000, value: 'লক্ষতম' },
+      { number: 1000, value: 'সহস্রতম' },
       { number: 100, value: 'শততম' },
       { number: 99, value: 'নিরানব্বইতম' },
       { number: 98, value: 'আটানব্বইতম' },
@@ -147,17 +153,17 @@ export default class Locale implements LocaleInterface {
       { number: 92, value: 'বিরানব্বইতম' },
       { number: 91, value: 'একানব্বইতম' },
       { number: 90, value: 'নব্বইতম' },
-      { number: 89, value: 'উননব্বইতম' },
+      { number: 89, value: 'ঊননব্বইতম' },
       { number: 88, value: 'আটাশিতম' },
       { number: 87, value: 'সাতাশিতম' },
-      { number: 86, value: 'ছিয়াশীতম' },
-      { number: 85, value: 'পঁচাশীতম' },
-      { number: 84, value: 'চুরাশীতম' },
-      { number: 83, value: 'তিরাশীতম' },
-      { number: 82, value: 'বিরাশীতম' },
-      { number: 81, value: 'একাশীতম' },
+      { number: 86, value: 'ছিয়াশিতম' },
+      { number: 85, value: 'পঁচাশিতম' },
+      { number: 84, value: 'চুরাশিতম' },
+      { number: 83, value: 'তিরাশিতম' },
+      { number: 82, value: 'বিরাশিতম' },
+      { number: 81, value: 'একাশিতম' },
       { number: 80, value: 'আশিতম' },
-      { number: 79, value: 'উনআশিতম' },
+      { number: 79, value: 'ঊনআশিতম' },
       { number: 78, value: 'আটাত্তরতম' },
       { number: 77, value: 'সাতাত্তরতম' },
       { number: 76, value: 'ছিয়াত্তরতম' },
@@ -167,37 +173,37 @@ export default class Locale implements LocaleInterface {
       { number: 72, value: 'বাহাত্তরতম' },
       { number: 71, value: 'একাত্তরতম' },
       { number: 70, value: 'সত্তরতম' },
-      { number: 69, value: 'উনসত্তরতম' },
-      { number: 68, value: 'অষ্টষষ্টিতম' },
-      { number: 67, value: 'সাতষষ্টিতম' },
-      { number: 66, value: 'ছেষষ্টিতম' },
+      { number: 69, value: 'ঊনসত্তরতম' },
+      { number: 68, value: 'আটষট্টিতম' },
+      { number: 67, value: 'সাতষট্টিতম' },
+      { number: 66, value: 'ছেষট্টিতম' },
       { number: 65, value: 'পঁয়ষট্টিতম' },
       { number: 64, value: 'চৌষট্টিতম' },
       { number: 63, value: 'তেষট্টিতম' },
       { number: 62, value: 'বাষট্টিতম' },
       { number: 61, value: 'একষট্টিতম' },
       { number: 60, value: 'ষাটতম' },
-      { number: 59, value: 'উনষাটতম' },
+      { number: 59, value: 'ঊনষাটতম' },
       { number: 58, value: 'আটান্নতম' },
       { number: 57, value: 'সাতান্নতম' },
       { number: 56, value: 'ছাপ্পান্নতম' },
       { number: 55, value: 'পঞ্চান্নতম' },
       { number: 54, value: 'চুয়ান্নতম' },
       { number: 53, value: 'তিপ্পান্নতম' },
-      { number: 52, value: 'বায়ান্নতম' },
+      { number: 52, value: 'বাহান্নতম' },
       { number: 51, value: 'একান্নতম' },
       { number: 50, value: 'পঞ্চাশতম' },
-      { number: 49, value: 'উনপঞ্চাশতম' },
+      { number: 49, value: 'ঊনপঞ্চাশতম' },
       { number: 48, value: 'আটচল্লিশতম' },
       { number: 47, value: 'সাতচল্লিশতম' },
       { number: 46, value: 'ছেচল্লিশতম' },
-      { number: 45, value: 'পঁইঁতাল্লিশতম' },
+      { number: 45, value: 'পঁয়তাল্লিশতম' },
       { number: 44, value: 'চুয়াল্লিশতম' },
       { number: 43, value: 'তেতাল্লিশতম' },
       { number: 42, value: 'বিয়াল্লিশতম' },
       { number: 41, value: 'একচল্লিশতম' },
       { number: 40, value: 'চল্লিশতম' },
-      { number: 39, value: 'উনচল্লিশতম' },
+      { number: 39, value: 'ঊনচল্লিশতম' },
       { number: 38, value: 'আটত্রিশতম' },
       { number: 37, value: 'সাঁইত্রিশতম' },
       { number: 36, value: 'ছত্রিশতম' },
@@ -207,8 +213,8 @@ export default class Locale implements LocaleInterface {
       { number: 32, value: 'বত্রিশতম' },
       { number: 31, value: 'একত্রিশতম' },
       { number: 30, value: 'ত্রিশতম' },
-      { number: 29, value: 'উনত্রিশতম' },
-      { number: 28, value: 'আঠাশতম' },
+      { number: 29, value: 'ঊনত্রিশতম' },
+      { number: 28, value: 'আটাশতম' },
       { number: 27, value: 'সাতাশতম' },
       { number: 26, value: 'ছাব্বিশতম' },
       { number: 25, value: 'পঁচিশতম' },
@@ -217,7 +223,7 @@ export default class Locale implements LocaleInterface {
       { number: 22, value: 'বাইশতম' },
       { number: 21, value: 'একুশতম' },
       { number: 20, value: 'বিশতম' },
-      { number: 19, value: 'উনিশতম' },
+      { number: 19, value: 'ঊনিশতম' },
       { number: 18, value: 'আঠারোতম' },
       { number: 17, value: 'সতেরোতম' },
       { number: 16, value: 'ষোলোতম' },
@@ -249,6 +255,10 @@ export default class Locale implements LocaleInterface {
   };
 }
 
+/**
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only bn-IN.
+ */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
     super(options);
@@ -256,8 +266,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

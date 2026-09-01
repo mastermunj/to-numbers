@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -12,7 +18,7 @@ export default class Locale implements LocaleInterface {
         name: 'Rappen',
         singular: 'Rappen',
         plural: 'Rappen',
-        symbol: 'Rp',
+        symbol: 'Rp.',
       },
     },
     texts: {
@@ -22,6 +28,10 @@ export default class Locale implements LocaleInterface {
       point: 'Komma',
     },
     numberWordsMapping: [
+      { number: 1000000000000000000000000000n, value: 'Quadrilliarde' },
+      { number: 1000000000000000000000000n, value: 'Quadrillion' },
+      { number: 1000000000000000000000n, value: 'Trilliarde' },
+      { number: 1000000000000000000n, value: 'Trillion' },
       { number: 1000000000000000, value: 'Billiarde' },
       { number: 1000000000000, value: 'Billion' },
       { number: 1000000000, value: 'Milliarde' },
@@ -131,14 +141,6 @@ export default class Locale implements LocaleInterface {
     ],
     exactWordsMapping: [{ number: 100, value: 'Hundert' }],
     ignoreOneForWords: ['Hundert', 'Tausend'],
-    fractionDenominatorMapping: {
-      1: { singular: 'Zehntel', plural: 'Zehntel' },
-      2: { singular: 'Hundertstel', plural: 'Hundertstel' },
-      3: { singular: 'Tausendstel', plural: 'Tausendstel' },
-      4: { singular: 'Zehntausendstel', plural: 'Zehntausendstel' },
-      5: { singular: 'Hunderttausendstel', plural: 'Hunderttausendstel' },
-      6: { singular: 'Millionstel', plural: 'Millionstel' },
-    },
     ordinalWordsMapping: [
       { number: 1000000000000000, value: 'Billiardste' },
       { number: 1000000000000, value: 'Billionste' },
@@ -247,12 +249,20 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'Erste' },
       { number: 0, value: 'Nullte' },
     ],
+    fractionDenominatorMapping: {
+      1: { singular: 'Zehntel', plural: 'Zehntel' },
+      2: { singular: 'Hundertstel', plural: 'Hundertstel' },
+      3: { singular: 'Tausendstel', plural: 'Tausendstel' },
+      4: { singular: 'Zehntausendstel', plural: 'Zehntausendstel' },
+      5: { singular: 'Hunderttausendstel', plural: 'Hunderttausendstel' },
+      6: { singular: 'Millionstel', plural: 'Millionstel' },
+    },
   };
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need de-CH locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only de-CH.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -261,8 +271,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

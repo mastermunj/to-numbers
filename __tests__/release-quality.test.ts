@@ -3,23 +3,33 @@ import { runCli } from '../src/cli';
 import { ToNumbers } from '../src/ToNumbers';
 import { ToNumbersCore } from '../src/ToNumbersCore';
 import {
+  buildBigIntOrdinalWordToNumberMap,
+  buildBigIntWordToNumberMap,
   buildCurrencyWords,
+  buildExactWordToNumberMap,
   buildFractionDenominatorMap,
   buildFormalWordToNumberMap,
   buildOrdinalWordToNumberMap,
   buildParserLocaleConfig,
   buildWordToNumberMap,
   detectUsesPostfixOne,
+  extractBigIntScaleWords,
   extractImpliedDualWords,
 } from '../src/localeAdapter';
 import { cleanInput, tokenize } from '../src/tokenizer';
-import type { ConverterOptions, OriginalLocaleConfig, ParserLocaleConfig } from '../src/types';
+import type {
+  ConverterOptions,
+  NumberResult,
+  NumberWordMap,
+  OriginalLocaleConfig,
+  ParserLocaleConfig,
+} from '../src/types';
 import EnUsLocale from '../src/locales/en-US';
 
 type LocaleModule = {
   default: new () => { config: OriginalLocaleConfig };
-  ToNumbers: new () => { convert(words: string, options?: ConverterOptions): number };
-  toNumbers: (words: string, options?: ConverterOptions) => number;
+  ToNumbers: new () => { convert(words: string, options?: ConverterOptions): NumberResult };
+  toNumbers: (words: string, options?: ConverterOptions) => NumberResult;
 };
 
 const EN_US_CONFIG = new ToNumbers({ localeCode: 'en-US' }).getParserConfig();
@@ -29,6 +39,10 @@ function cloneParserConfig(base: ParserLocaleConfig): ParserLocaleConfig {
   return {
     ...base,
     wordToNumber: new Map(base.wordToNumber),
+    bigintWordToNumber: new Map(base.bigintWordToNumber),
+    bigintScaleWords: new Set(base.bigintScaleWords),
+    bigintOrdinalWordToNumber: new Map(base.bigintOrdinalWordToNumber),
+    exactWordToNumber: new Map(base.exactWordToNumber),
     scaleWords: new Set(base.scaleWords),
     impliedDualWords: new Set(base.impliedDualWords),
     oneWords: new Set(base.oneWords),
@@ -63,10 +77,12 @@ function pickSampleWord(value: string | [string, string]): string {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function isSafeNumberMapping(mapping: NumberWordMap): mapping is NumberWordMap & { number: number } {
+  return typeof mapping.number === 'number' && Number.isSafeInteger(mapping.number);
+}
+
 function pickLocaleSample(config: OriginalLocaleConfig): { input: string; expected: number } {
-  const exactCandidate = config.exactWordsMapping?.find(
-    (mapping) => typeof mapping.number === 'number' && Number.isSafeInteger(mapping.number),
-  );
+  const exactCandidate = config.exactWordsMapping?.find(isSafeNumberMapping);
   if (exactCandidate) {
     return {
       input: pickSampleWord(exactCandidate.value),
@@ -74,9 +90,7 @@ function pickLocaleSample(config: OriginalLocaleConfig): { input: string; expect
     };
   }
 
-  const numberCandidate = [...config.numberWordsMapping]
-    .reverse()
-    .find((mapping) => typeof mapping.number === 'number' && Number.isSafeInteger(mapping.number));
+  const numberCandidate = [...config.numberWordsMapping].reverse().find(isSafeNumberMapping);
 
   if (!numberCandidate) {
     throw new Error('No numeric sample found for locale');
@@ -108,6 +122,23 @@ class Harness extends ToNumbersCore {
 
   public exposeParseNumberFromTokens(tokens: string[], config: ParserLocaleConfig): number {
     return this.parseNumberFromTokens(tokens, config);
+  }
+
+  public exposeTryParseBigIntResult(tokens: string[], config: ParserLocaleConfig) {
+    return this.tryParseBigIntResult(tokens, config);
+  }
+
+  public exposeParseBigIntIntegerTokens(tokens: string[], config: ParserLocaleConfig): bigint {
+    return this.parseBigIntIntegerTokens(tokens, config);
+  }
+
+  public exposeParseIntegerTokensInRange(
+    tokens: string[],
+    start: number,
+    end: number,
+    config: ParserLocaleConfig,
+  ): number {
+    return this.parseIntegerTokensInRange(tokens, start, end, config);
   }
 
   public exposeParseIntegerScaleFirst(tokens: string[], config: ParserLocaleConfig): number {
@@ -384,6 +415,46 @@ describe('Release Coverage - Locale Adapter', () => {
     expect(wordMap.get('thousandsmany')).toBe(1000);
   });
 
+  test('BigInt adapter maps preserve variants, scales, ordinals, and exact phrases', () => {
+    const config: OriginalLocaleConfig = {
+      ...baseConfig,
+      pluralMark: 's',
+      pluralWords: ['Million', 'Missing'],
+      pluralWordsOnlyWhenTrailing: ['Billion', 'MissingTrailing'],
+      pluralForms: {
+        1000: { dual: 'TwoThousands', paucal: 'FewThousands', plural: 'ManyThousands' },
+        2000: { dual: 'SharedThousands', paucal: 'SharedThousands' },
+      },
+      exactWordsMapping: [{ number: 10_000_000_000_000_000_000n, value: 'Ten Quintillion' }],
+      ordinalWordsMapping: [
+        {
+          number: 1_000_000_000_000_000_000n,
+          value: 'Quintillionth',
+          feminineValue: 'QuintillionthF',
+          masculineValue: 'QuintillionthM',
+        },
+      ],
+    };
+
+    const wordMap = buildBigIntWordToNumberMap(config);
+    const safeWordMap = buildWordToNumberMap(config);
+    const ordinalMap = buildBigIntOrdinalWordToNumberMap(config);
+
+    expect(safeWordMap.has('missings')).toBe(false);
+    expect(safeWordMap.has('missingtrailings')).toBe(false);
+    expect(wordMap.get('millions')).toBe(1_000_000n);
+    expect(wordMap.get('billions')).toBe(1_000_000_000n);
+    expect(wordMap.get('twothousands')).toBe(2_000n);
+    expect(wordMap.get('fewthousands')).toBe(1_000n);
+    expect(wordMap.get('manythousands')).toBe(1_000n);
+    expect(wordMap.get('sharedthousands')).toBe(2_000n);
+    expect(extractBigIntScaleWords(config, wordMap)).toContain(2_000n);
+    expect(extractBigIntScaleWords(config, new Map())).not.toContain(2_000n);
+    expect(ordinalMap.get('quintillionthf')).toBe(1_000_000_000_000_000_000n);
+    expect(ordinalMap.get('quintillionthm')).toBe(1_000_000_000_000_000_000n);
+    expect(buildExactWordToNumberMap(config).get('ten quintillion')).toBe(10_000_000_000_000_000_000n);
+  });
+
   test('extractImpliedDualWords keeps dual words shared with plural variants', () => {
     const config: OriginalLocaleConfig = {
       ...baseConfig,
@@ -496,6 +567,18 @@ describe('Release Coverage - Locale Adapter', () => {
     expect(buildFractionDenominatorMap(config)).toBeUndefined();
   });
 
+  test('buildFractionDenominatorMap ignores empty decimal-length labels', () => {
+    const config: OriginalLocaleConfig = {
+      ...baseConfig,
+      fractionDenominatorMapping: {
+        1: { singular: 'Tenth', plural: 'Tenths' },
+      },
+      decimalLengthWordMapping: { 2: '' },
+    };
+
+    expect(buildFractionDenominatorMap(config)?.has('')).toBe(false);
+  });
+
   test('buildParserLocaleConfig splits multi-word fractional currency units', () => {
     const config: OriginalLocaleConfig = {
       ...baseConfig,
@@ -586,6 +669,11 @@ describe('Release Coverage - ToNumbersCore', () => {
     });
   });
 
+  test('strict core-only parsing identifies a directly configured locale as custom', () => {
+    const core = new ToNumbersCore({ localeCode: undefined }).setLocale(EnUsLocale);
+    expect(() => core.convert('One Mystery', { strict: true })).toThrow(/locale "custom"/);
+  });
+
   test('formal fallback is used when regular tokens are present but do not resolve to a value', () => {
     const config = cloneParserConfig(EN_US_CONFIG);
 
@@ -599,6 +687,81 @@ describe('Release Coverage - ToNumbersCore', () => {
       isCurrency: false,
       isNegative: false,
     });
+  });
+
+  test('formal fallback is used when regular tokenization is empty', () => {
+    const config = cloneParserConfig(EN_US_CONFIG);
+    config.formalWordToNumber = new Map([['formal-one', 1]]);
+    const harness = new FormalFallbackHarness(config, [], ['formal-one']);
+
+    expect(harness.convert('ignored')).toBe(1);
+    expect(harness.parse('ignored')).toEqual({ value: 1, isCurrency: false, isNegative: false });
+  });
+
+  test('BigInt parsing covers suffix, implied-dual, and postfix-scale forms', () => {
+    const config = cloneParserConfig(EN_US_CONFIG);
+    const harness = new Harness(config);
+    const huge = 10_000_000_000_000_000_000n;
+
+    config.bigintWordToNumber.set('ultra', huge);
+    config.bigintScaleWords.add(huge);
+    config.bigintOrdinalWordToNumber.delete('ultrath');
+    config.ordinalSuffix = 'th';
+
+    const highSafeScale = 1_000_000_000_000_000n;
+    config.bigintWordToNumber.set('high-safe', highSafeScale);
+    config.bigintScaleWords.add(highSafeScale);
+    expect(harness.exposeTryParseBigIntResult(['high-safe', 'th'], config)).toBeNull();
+
+    expect(harness.exposeTryParseBigIntResult(['ultra', 'th'], config)).toEqual({
+      value: huge,
+      isOrdinal: true,
+    });
+    expect(harness.exposeTryParseBigIntResult(['minus', 'ultra', 'th'], config)).toEqual({
+      value: -huge,
+      isOrdinal: true,
+    });
+    expect(harness.exposeTryParseBigIntResult(['ultrath'], config)).toEqual({ value: huge, isOrdinal: true });
+    expect(harness.exposeTryParseBigIntResult(['one', 'ultrath'], config)).toEqual({
+      value: huge,
+      isOrdinal: true,
+    });
+
+    config.bigintOrdinalWordToNumber.set('ultraordinal', huge);
+    expect(harness.exposeTryParseBigIntResult(['ultraordinal'], config)).toEqual({ value: huge, isOrdinal: true });
+    expect(harness.exposeTryParseBigIntResult(['minus', 'ultraordinal'], config)).toEqual({
+      value: -huge,
+      isOrdinal: true,
+    });
+    config.bigintOrdinalWordToNumber.set('third', 3n);
+    expect(harness.exposeTryParseBigIntResult(['one', 'ultra', 'third'], config)).toEqual({
+      value: huge + 3n,
+      isOrdinal: true,
+    });
+
+    config.impliedDualWords.add('ultra');
+    expect(harness.exposeParseBigIntIntegerTokens(['ultra'], config)).toBe(huge * 2n);
+
+    config.impliedDualWords.delete('ultra');
+    config.usesPostfixOne = true;
+    expect(harness.exposeParseBigIntIntegerTokens(['ultra', 'one'], config)).toBe(huge);
+    expect(harness.exposeParseBigIntIntegerTokens(['unknown', 'ultra'], config)).toBe(huge);
+    expect(harness.exposeTryParseBigIntResult([], config)).toBeNull();
+
+    config.exactWordToNumber.set('exact-huge', huge);
+    expect(harness.convert('exact-huge')).toBe(huge);
+  });
+
+  test('integer range parsing covers empty, scale-first, conjunction-only, and conjunction filtering paths', () => {
+    const config = cloneParserConfig(EN_US_CONFIG);
+    const harness = new Harness(config);
+
+    expect(harness.exposeParseIntegerTokensInRange([], 0, 0, config)).toBe(0);
+    expect(harness.exposeParseIntegerTokensInRange(['and'], 0, 1, config)).toBe(0);
+    expect(harness.exposeParseIntegerTokensInRange(['one', 'and', 'two'], 0, 3, config)).toBe(3);
+
+    config.scaleFirst = true;
+    expect(harness.exposeParseIntegerTokensInRange(['one'], 0, 1, config)).toBe(1);
   });
 
   test('formal fallback skips empty formal token results after a zero-value parse', () => {
@@ -732,10 +895,31 @@ describe('Release Coverage - ToNumbersCore', () => {
     });
   });
 
+  test('currency parsing rechecks a multi-word fractional unit after an early number-word collision', () => {
+    const toNumbers = new ToNumbers({ localeCode: 'en-US' });
+
+    expect(
+      toNumbers.convert('One Hundred Dollars And Five Saudi Halalas', {
+        currency: true,
+        currencyOptions: {
+          name: 'Dollar',
+          plural: 'Dollars',
+          symbol: '$',
+          fractionalUnit: {
+            name: 'One Hundred',
+            plural: 'Saudi Halalas',
+            symbol: '',
+          },
+        },
+      }),
+    ).toBe(100.05);
+  });
+
   test('currency parsing covers both-units path without an and separator and sparse overrides', () => {
     const toNumbers = new ToNumbers({ localeCode: 'en-US' });
 
     expect(toNumbers.parse('One Dollar', { currency: true }).value).toBe(1);
+    expect(toNumbers.parse('One Dollar And Twenty Five', { currency: true }).value).toBe(1.25);
     expect(toNumbers.parse('One Dollar Twenty Five Cents', { currency: true }).value).toBe(1.25);
     expect(toNumbers.parse('Twenty Five Cents', { currency: true }).value).toBe(0.25);
     expect(
@@ -942,6 +1126,10 @@ describe('Release Coverage - ToNumbersCore', () => {
 
     expect(harness.exposeFindPointIndexInRange(['point', 'five'], 0, 2, ignoreZeroConfig)).toBe(0);
     expect(harness.exposeFindPointIndexInRange(['and', 'five', 'hundredths'], 0, 3, fractionConfig)).toBe(0);
+    expect(harness.exposeFindPointIndexInRange(['and', 'one', 'two', 'hundredths'], 0, 4, fractionConfig)).toBe(-1);
+    expect(harness.exposeFindPointIndexInRange(['and', 'two', 'one', 'hundredths'], 0, 4, fractionConfig)).toBe(0);
     expect(harness.exposeFindPointIndexInRange(['and'], 0, 1, fractionConfig)).toBe(-1);
+    fractionConfig.fractionDenominatorMap = undefined;
+    expect(harness.exposeFindPointIndexInRange(['and', 'five'], 0, 2, fractionConfig)).toBe(-1);
   });
 });

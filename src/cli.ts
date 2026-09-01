@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import path from 'node:path';
-import { toNumbers } from './ToNumbers.js';
+import { detectLocale, toNumbers } from './ToNumbers.js';
 
 function printHelp(): void {
   console.log(`Usage: to-numbers --words <text> [options]
@@ -10,6 +10,8 @@ Options:
   --words <text>     Words to parse into a number
   --locale <code>    Locale code (default: en-IN)
   --currency         Parse as currency amount
+  --strict           Reject words outside the selected locale grammar
+  --detect-locale    Print the auto-detected locale and exit
   -h, --help         Show this help
 
 Examples:
@@ -25,9 +27,15 @@ export function runCli(args: string[] = process.argv.slice(2)): number {
     return 0;
   }
 
+  if (args.includes('--detect-locale')) {
+    console.log(detectLocale());
+    return 0;
+  }
+
   let wordsFromFlag: string | undefined;
   let localeCode: string | undefined;
   let isCurrency = false;
+  let isStrict = false;
   const positionalWords: string[] = [];
 
   for (let index = 0; index < args.length; index++) {
@@ -35,6 +43,11 @@ export function runCli(args: string[] = process.argv.slice(2)): number {
 
     if (arg === '--currency') {
       isCurrency = true;
+      continue;
+    }
+
+    if (arg === '--strict') {
+      isStrict = true;
       continue;
     }
 
@@ -79,12 +92,18 @@ export function runCli(args: string[] = process.argv.slice(2)): number {
     return 1;
   }
 
-  const result = toNumbers(words, {
-    localeCode,
-    currency: isCurrency,
-  });
-  console.log(String(result));
-  return 0;
+  try {
+    const result = toNumbers(words, {
+      localeCode,
+      currency: isCurrency,
+      strict: isStrict,
+    });
+    console.log(String(result));
+    return 0;
+  } catch (error) {
+    console.error(`Error: ${(error as Error).message}`);
+    return 1;
+  }
 }
 
 function isExecutedDirectly(): boolean {

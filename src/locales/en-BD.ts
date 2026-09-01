@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -62,13 +68,10 @@ export default class Locale implements LocaleInterface {
     ],
     exactWordsMapping: [{ number: 100, value: 'One Hundred' }],
     ordinalWordsMapping: [
-      { number: 100000000000000000n, value: 'Shankhth' },
-      { number: 1000000000000000n, value: 'Padmath' },
-      { number: 10000000000000n, value: 'Neelth' },
-      { number: 100000000000n, value: 'Kharabth' },
-      { number: 1000000000n, value: 'Arabth' },
-      { number: 10000000, value: 'Croreth' },
-      { number: 100000, value: 'Lakhth' },
+      { number: 1000000000000000, value: 'Quadrillionth' },
+      { number: 1000000000000, value: 'Trillionth' },
+      { number: 1000000000, value: 'Billionth' },
+      { number: 1000000, value: 'Millionth' },
       { number: 1000, value: 'Thousandth' },
       { number: 100, value: 'Hundredth' },
       { number: 90, value: 'Ninetieth' },
@@ -113,8 +116,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need en-BD locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only en-BD.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -123,8 +126,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

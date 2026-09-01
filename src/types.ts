@@ -4,16 +4,30 @@
 export type WordNumberMap = Map<string, number>;
 
 /**
+ * Public conversion result. Safe integers and decimals remain numbers; integer
+ * phrases beyond Number.MAX_SAFE_INTEGER are returned exactly as bigint.
+ */
+export type NumberResult = number | bigint;
+
+export type NumberInput = number | bigint | string;
+
+export type ConversionForm = 'cardinal' | 'ordinal' | 'currency';
+
+/**
  * Parse result with detailed information
  */
 export interface ParseResult {
-  value: number;
+  value: NumberResult;
   isCurrency: boolean;
   isNegative: boolean;
   isOrdinal?: boolean;
   currencyInfo?: {
-    mainAmount: number;
+    mainAmount: NumberResult;
     fractionalAmount: number;
+    /** Decimal scale used by the fractional currency unit. */
+    precision?: number;
+    /** Exact signed decimal representation, including values beyond Number.MAX_SAFE_INTEGER. */
+    exactValue?: string;
     currencyName?: string;
     fractionalUnitName?: string;
   };
@@ -27,6 +41,8 @@ export interface CurrencyOptions {
   plural: string;
   singular?: string;
   symbol: string;
+  /** Number of digits represented by the fractional currency unit. Defaults to 2. */
+  precision?: number;
   numberSpecificForms?: Record<number, string>;
   fractionalUnit: {
     name: string;
@@ -37,6 +53,11 @@ export interface CurrencyOptions {
   };
 }
 
+/** Currency metadata accepted as an override while preserving nested partial fields. */
+export type CurrencyOptionsOverride = Partial<Omit<CurrencyOptions, 'fractionalUnit'>> & {
+  fractionalUnit?: Partial<CurrencyOptions['fractionalUnit']>;
+};
+
 /**
  * Converter options for parsing
  */
@@ -44,7 +65,9 @@ export type ConverterOptions = {
   // Force currency parsing mode (true), force plain number mode (false), or auto-detect (undefined)
   currency?: boolean;
   // Override currency options for parsing
-  currencyOptions?: Partial<CurrencyOptions>;
+  currencyOptions?: CurrencyOptionsOverride;
+  /** Reject unrecognized tokens instead of silently ignoring them. Defaults to false. */
+  strict?: boolean;
 };
 
 /**
@@ -95,6 +118,18 @@ export interface ParserLocaleConfig {
    */
   wordToNumber: WordNumberMap;
 
+  /** Exact integer lookup used when a phrase exceeds Number.MAX_SAFE_INTEGER. */
+  bigintWordToNumber: Map<string, bigint>;
+
+  /** Exact scale values corresponding to bigintWordToNumber. */
+  bigintScaleWords: Set<bigint>;
+
+  /** Exact ordinal lookup for BigInt-scale ordinals. */
+  bigintOrdinalWordToNumber: Map<string, bigint>;
+
+  /** Complete exact-cardinal phrases that are only valid as the whole input. */
+  exactWordToNumber: Map<string, bigint>;
+
   /**
    * Scale words (hundred, thousand, million, etc.)
    */
@@ -137,6 +172,12 @@ export interface ParserLocaleConfig {
     fractionalUnit: string[];
   };
 
+  /** Exact currency phrases whose wording already encodes the amount. */
+  currencySpecificForms: Map<string, { mainAmount: number; fractionalAmount: number }>;
+
+  /** Fractional currency scale configured by the locale. */
+  currencyPrecision: number;
+
   /**
    * Whether matching is case-sensitive
    */
@@ -166,7 +207,6 @@ export interface ParserLocaleConfig {
    * Ordinal prefix word (e.g., Chinese "第" for ordinals like "第三")
    */
   ordinalPrefix?: string;
-
   /**
    * Formal character word-to-number map (e.g., Chinese 大写/大寫)
    * Built from formalConfig.numberWordsMapping if present
@@ -245,6 +285,9 @@ export interface ParserLocaleConfig {
    * Pre-split multi-word fractional currency units
    */
   fractionalUnitMultiWord: string[][];
+
+  /** Every token recognized by the locale grammar, used by optional strict parsing. */
+  knownTokens: Set<string>;
 }
 
 /**
@@ -273,6 +316,10 @@ export interface OriginalLocaleConfig {
   ordinalExactWordsMapping?: NumberWordMap[];
   ordinalSuffix?: string;
   ordinalPrefix?: string;
+  ordinalGenderSuffixMapping?: {
+    masculine: string;
+    feminine: string;
+  };
   namedLessThan1000?: boolean;
   scaleFirst?: boolean;
   splitWord?: string;
@@ -294,6 +341,7 @@ export interface OriginalLocaleConfig {
   };
   useTrailingForCurrency?: boolean;
   formalConfig?: FormalConfig;
+  maximumSupportedValues?: Partial<Record<'cardinal' | 'ordinal' | 'currency', number | bigint | string>>;
 }
 
 /**

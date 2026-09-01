@@ -2,24 +2,27 @@ import { type ConstructorOf, type LocaleInterface } from '../types.js';
 
 import afZa from './af-ZA.js';
 import amEt from './am-ET.js';
-import asIn from './as-IN.js';
 import arAe from './ar-AE.js';
+import arDz from './ar-DZ.js';
+import arEg from './ar-EG.js';
+import arIq from './ar-IQ.js';
+import asIn from './as-IN.js';
 import arLb from './ar-LB.js';
 import arMa from './ar-MA.js';
 import arSa from './ar-SA.js';
+import arSd from './ar-SD.js';
+import arYe from './ar-YE.js';
 import azAz from './az-AZ.js';
 import beBy from './be-BY.js';
 import bgBg from './bg-BG.js';
-import bnIn from './bn-IN.js';
 import bnBd from './bn-BD.js';
+import bnIn from './bn-IN.js';
 import caEs from './ca-ES.js';
 import csCz from './cs-CZ.js';
 import daDk from './da-DK.js';
 import deAt from './de-AT.js';
 import deCh from './de-CH.js';
 import deDe from './de-DE.js';
-import eeEe from './ee-EE.js';
-import elGr from './el-GR.js';
 import enAe from './en-AE.js';
 import enAu from './en-AU.js';
 import enBd from './en-BD.js';
@@ -39,6 +42,7 @@ import enMy from './en-MY.js';
 import enNg from './en-NG.js';
 import enNp from './en-NP.js';
 import enNz from './en-NZ.js';
+import enIq from './en-IQ.js';
 import enOm from './en-OM.js';
 import enPh from './en-PH.js';
 import enPk from './en-PK.js';
@@ -55,16 +59,20 @@ import esCl from './es-CL.js';
 import esCo from './es-CO.js';
 import esEs from './es-ES.js';
 import esMx from './es-MX.js';
+import esPe from './es-PE.js';
 import esUs from './es-US.js';
-import esVe from './es-VE.js';
+import etEE from './et-EE.js';
 import faIr from './fa-IR.js';
 import fiFi from './fi-FI.js';
-import filPh from './fil-PH.js';
 import frBe from './fr-BE.js';
 import frCa from './fr-CA.js';
 import frCh from './fr-CH.js';
+import frCi from './fr-CI.js';
+import frCm from './fr-CM.js';
 import frFr from './fr-FR.js';
+import frDz from './fr-DZ.js';
 import frMa from './fr-MA.js';
+import frMg from './fr-MG.js';
 import frSa from './fr-SA.js';
 import guIn from './gu-IN.js';
 import haNg from './ha-NG.js';
@@ -80,71 +88,79 @@ import itIt from './it-IT.js';
 import jaJp from './ja-JP.js';
 import jvId from './jv-ID.js';
 import kaGe from './ka-GE.js';
-import kmKh from './km-KH.js';
 import knIn from './kn-IN.js';
 import koKr from './ko-KR.js';
+import loLa from './lo-LA.js';
 import ltLt from './lt-LT.js';
 import lvLv from './lv-LV.js';
 import mlIn from './ml-IN.js';
 import mrIn from './mr-IN.js';
 import msMy from './ms-MY.js';
 import msSg from './ms-SG.js';
-import myMm from './my-MM.js';
 import nbNo from './nb-NO.js';
 import nlNl from './nl-NL.js';
 import nlSr from './nl-SR.js';
-import npNp from './np-NP.js';
+import neNp from './ne-NP.js';
 import orIn from './or-IN.js';
 import paIn from './pa-IN.js';
 import plPl from './pl-PL.js';
 import ptAo from './pt-AO.js';
-import ptBr from './pt-BR.js';
+import ptBR from './pt-BR.js';
 import ptMz from './pt-MZ.js';
-import ptPt from './pt-PT.js';
-import roRo from './ro-RO.js';
+import ptPT from './pt-PT.js';
 import ruRu from './ru-RU.js';
-import siLk from './si-LK.js';
 import skSk from './sk-SK.js';
 import slSi from './sl-SI.js';
 import sqAl from './sq-AL.js';
 import srRs from './sr-RS.js';
 import svSe from './sv-SE.js';
-import swKe from './sw-KE.js';
-import swTz from './sw-TZ.js';
 import taIn from './ta-IN.js';
 import teIn from './te-IN.js';
 import thTh from './th-TH.js';
 import trTr from './tr-TR.js';
 import ukUa from './uk-UA.js';
 import urPk from './ur-PK.js';
-import uzUz from './uz-UZ.js';
+import elGr from './el-GR.js';
+import esVE from './es-VE.js';
+import filPh from './fil-PH.js';
+import roRo from './ro-RO.js';
+import swKe from './sw-KE.js';
+import swTz from './sw-TZ.js';
 import viVn from './vi-VN.js';
 import yoNg from './yo-NG.js';
 import yueHk from './yue-HK.js';
 import zhCn from './zh-CN.js';
 import zhTw from './zh-TW.js';
+import uzUz from './uz-UZ.js';
+import myMm from './my-MM.js';
+import siLk from './si-LK.js';
+import kmKh from './km-KH.js';
 import zuZa from './zu-ZA.js';
 
-const LOCALES: { [key: string]: ConstructorOf<LocaleInterface> } = {
+const LOCALES = Object.freeze({
   'af-ZA': afZa,
   'am-ET': amEt,
-  'as-IN': asIn,
   'ar-AE': arAe,
+  'ar-DZ': arDz,
+  'ar-EG': arEg,
+  'ar-IQ': arIq,
+  'as-IN': asIn,
   'ar-LB': arLb,
   'ar-MA': arMa,
   'ar-SA': arSa,
+  'ar-SD': arSd,
+  'ar-YE': arYe,
   'az-AZ': azAz,
   'be-BY': beBy,
   'bg-BG': bgBg,
-  'bn-IN': bnIn,
   'bn-BD': bnBd,
+  'bn-IN': bnIn,
   'ca-ES': caEs,
   'cs-CZ': csCz,
   'da-DK': daDk,
   'de-AT': deAt,
   'de-CH': deCh,
   'de-DE': deDe,
-  'ee-EE': eeEe,
   'el-GR': elGr,
   'en-AE': enAe,
   'en-AU': enAu,
@@ -165,6 +181,7 @@ const LOCALES: { [key: string]: ConstructorOf<LocaleInterface> } = {
   'en-NG': enNg,
   'en-NP': enNp,
   'en-NZ': enNz,
+  'en-IQ': enIq,
   'en-OM': enOm,
   'en-PH': enPh,
   'en-PK': enPk,
@@ -181,16 +198,21 @@ const LOCALES: { [key: string]: ConstructorOf<LocaleInterface> } = {
   'es-CO': esCo,
   'es-ES': esEs,
   'es-MX': esMx,
+  'es-PE': esPe,
   'es-US': esUs,
-  'es-VE': esVe,
+  'et-EE': etEE,
   'fa-IR': faIr,
   'fi-FI': fiFi,
   'fil-PH': filPh,
   'fr-BE': frBe,
   'fr-CA': frCa,
   'fr-CH': frCh,
+  'fr-CI': frCi,
+  'fr-CM': frCm,
   'fr-FR': frFr,
+  'fr-DZ': frDz,
   'fr-MA': frMa,
+  'fr-MG': frMg,
   'fr-SA': frSa,
   'gu-IN': guIn,
   'ha-NG': haNg,
@@ -206,30 +228,28 @@ const LOCALES: { [key: string]: ConstructorOf<LocaleInterface> } = {
   'ja-JP': jaJp,
   'jv-ID': jvId,
   'ka-GE': kaGe,
-  'km-KH': kmKh,
   'kn-IN': knIn,
   'ko-KR': koKr,
+  'lo-LA': loLa,
   'lt-LT': ltLt,
   'lv-LV': lvLv,
   'ml-IN': mlIn,
   'mr-IN': mrIn,
   'ms-MY': msMy,
   'ms-SG': msSg,
-  'my-MM': myMm,
   'nb-NO': nbNo,
   'nl-NL': nlNl,
   'nl-SR': nlSr,
-  'np-NP': npNp,
+  'ne-NP': neNp,
   'or-IN': orIn,
   'pa-IN': paIn,
   'pl-PL': plPl,
   'pt-AO': ptAo,
-  'pt-BR': ptBr,
+  'pt-BR': ptBR,
   'pt-MZ': ptMz,
-  'pt-PT': ptPt,
+  'pt-PT': ptPT,
   'ro-RO': roRo,
   'ru-RU': ruRu,
-  'si-LK': siLk,
   'sk-SK': skSk,
   'sl-SI': slSi,
   'sq-AL': sqAl,
@@ -243,13 +263,17 @@ const LOCALES: { [key: string]: ConstructorOf<LocaleInterface> } = {
   'tr-TR': trTr,
   'uk-UA': ukUa,
   'ur-PK': urPk,
-  'uz-UZ': uzUz,
   'vi-VN': viVn,
   'yo-NG': yoNg,
   'yue-HK': yueHk,
   'zh-CN': zhCn,
   'zh-TW': zhTw,
+  'es-VE': esVE,
+  'uz-UZ': uzUz,
+  'my-MM': myMm,
+  'si-LK': siLk,
+  'km-KH': kmKh,
   'zu-ZA': zuZa,
-};
+}) satisfies Readonly<Record<string, ConstructorOf<LocaleInterface>>>;
 
 export default LOCALES;

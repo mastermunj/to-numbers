@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -349,13 +355,13 @@ const testOrdinals: [string, number][] = [
   ['दूसरा', 2],
   ['तीसरा', 3],
   ['चौथा', 4],
-  ['पाँचवाँ', 5],
+  ['पांचवां', 5],
   ['छठा', 6],
-  ['सातवाँ', 7],
-  ['आठवाँ', 8],
-  ['नौवाँ', 9],
-  ['दसवाँ', 10],
-  ['सौवाँ', 100],
+  ['सातवां', 7],
+  ['आठवां', 8],
+  ['नौवां', 9],
+  ['दसवां', 10],
+  ['सौवां', 100],
 ];
 
 describe('Test Ordinal Numbers', () => {
@@ -366,7 +372,7 @@ describe('Test Ordinal Numbers', () => {
 
 describe('Test Ordinal Parse Result', () => {
   test('parse returns isOrdinal true for ordinal input', () => {
-    const result = toNumbers.parse('दसवाँ');
+    const result = toNumbers.parse('दसवां');
     expect(result.value).toBe(10);
     expect(result.isOrdinal).toBe(true);
     expect(result.isCurrency).toBe(false);

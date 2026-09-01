@@ -39,8 +39,14 @@ describe('Test Basic Numbers from Locale Config', () => {
   config.numberWordsMapping
     .filter((entry) => entry && entry.value && typeof entry.number === 'number' && entry.number <= 1e15)
     .forEach((entry) => {
-      const lowerValue = entry.value.toLowerCase();
-      wordToEntry.set(lowerValue, entry);
+      if (typeof entry.number !== 'number') {
+        return;
+      }
+      const number = entry.number;
+      const values = Array.isArray(entry.value) ? entry.value : [entry.value];
+      values.forEach((value) => {
+        wordToEntry.set(value.toLowerCase(), { number, value });
+      });
     });
 
   const basicTests: [string, number][] = Array.from(wordToEntry.values()).map(
@@ -348,10 +354,10 @@ const testOrdinals: [string, number][] = [
   ['Kolmas', 3],
   ['Neljas', 4],
   ['Viies', 5],
-  ['Kümnenes', 10],
-  ['Kakskümnenes', 20],
-  ['Sajanes', 100],
-  ['Tuhandenes', 1000],
+  ['Kümnes', 10],
+  ['Kahekümnes', 20],
+  ['Sajas', 100],
+  ['Tuhandes', 1000],
 ];
 
 describe('Test Ordinal Numbers', () => {

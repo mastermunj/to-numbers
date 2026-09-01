@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -9,9 +15,9 @@ export default class Locale implements LocaleInterface {
       singular: 'Euro',
       symbol: '€',
       fractionalUnit: {
-        name: 'Eurocent',
-        plural: 'Eurocents',
-        singular: 'Eurocent',
+        name: 'Cent',
+        plural: 'Cents',
+        singular: 'Cent',
         symbol: '¢',
       },
     },
@@ -22,6 +28,22 @@ export default class Locale implements LocaleInterface {
       point: 'Point',
     },
     numberWordsMapping: [
+      { number: 1000000000000000000000000000000000000000000000000000000000000000n, value: 'Vigintillion' },
+      { number: 1000000000000000000000000000000000000000000000000000000000000n, value: 'Novemdecillion' },
+      { number: 1000000000000000000000000000000000000000000000000000000000n, value: 'Octodecillion' },
+      { number: 1000000000000000000000000000000000000000000000000000000n, value: 'Septendecillion' },
+      { number: 1000000000000000000000000000000000000000000000000000n, value: 'Sexdecillion' },
+      { number: 1000000000000000000000000000000000000000000000000n, value: 'Quindecillion' },
+      { number: 1000000000000000000000000000000000000000000000n, value: 'Quattuordecillion' },
+      { number: 1000000000000000000000000000000000000000000n, value: 'Tredecillion' },
+      { number: 1000000000000000000000000000000000000000n, value: 'Duodecillion' },
+      { number: 1000000000000000000000000000000000000n, value: 'Undecillion' },
+      { number: 1000000000000000000000000000000000n, value: 'Decillion' },
+      { number: 1000000000000000000000000000000n, value: 'Nonillion' },
+      { number: 1000000000000000000000000000n, value: 'Octillion' },
+      { number: 1000000000000000000000000n, value: 'Septillion' },
+      { number: 1000000000000000000000n, value: 'Sextillion' },
+      { number: 1000000000000000000n, value: 'Quintillion' },
       { number: 1000000000000000, value: 'Quadrillion' },
       { number: 1000000000000, value: 'Trillion' },
       { number: 1000000000, value: 'Billion' },
@@ -59,6 +81,22 @@ export default class Locale implements LocaleInterface {
     ],
     exactWordsMapping: [{ number: 100, value: 'One Hundred' }],
     ordinalWordsMapping: [
+      { number: 1000000000000000000000000000000000000000000000000000000000000000n, value: 'Vigintillionth' },
+      { number: 1000000000000000000000000000000000000000000000000000000000000n, value: 'Novemdecillionth' },
+      { number: 1000000000000000000000000000000000000000000000000000000000n, value: 'Octodecillionth' },
+      { number: 1000000000000000000000000000000000000000000000000000000n, value: 'Septendecillionth' },
+      { number: 1000000000000000000000000000000000000000000000000000n, value: 'Sexdecillionth' },
+      { number: 1000000000000000000000000000000000000000000000000n, value: 'Quindecillionth' },
+      { number: 1000000000000000000000000000000000000000000000n, value: 'Quattuordecillionth' },
+      { number: 1000000000000000000000000000000000000000000n, value: 'Tredecillionth' },
+      { number: 1000000000000000000000000000000000000000n, value: 'Duodecillionth' },
+      { number: 1000000000000000000000000000000000000n, value: 'Undecillionth' },
+      { number: 1000000000000000000000000000000000n, value: 'Decillionth' },
+      { number: 1000000000000000000000000000000n, value: 'Nonillionth' },
+      { number: 1000000000000000000000000000n, value: 'Octillionth' },
+      { number: 1000000000000000000000000n, value: 'Septillionth' },
+      { number: 1000000000000000000000n, value: 'Sextillionth' },
+      { number: 1000000000000000000n, value: 'Quintillionth' },
       { number: 1000000000000000, value: 'Quadrillionth' },
       { number: 1000000000000, value: 'Trillionth' },
       { number: 1000000000, value: 'Billionth' },
@@ -107,8 +145,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need en-IE locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only en-IE.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -117,8 +155,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

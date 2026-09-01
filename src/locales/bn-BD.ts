@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -9,9 +15,9 @@ export default class Locale implements LocaleInterface {
       singular: 'টাকা',
       symbol: '৳',
       fractionalUnit: {
-        name: 'পয়সা',
-        singular: 'পয়সা',
-        plural: 'পয়সা',
+        name: 'পয়সা',
+        singular: 'পয়সা',
+        plural: 'পয়সা',
         symbol: '',
       },
     },
@@ -22,11 +28,11 @@ export default class Locale implements LocaleInterface {
       point: 'দশমিক',
     },
     numberWordsMapping: [
-      { number: 100000000000000000n, value: 'শঙ্খ' },
-      { number: 1000000000000000n, value: 'পদ্ম' },
-      { number: 10000000000000n, value: 'নীল' },
-      { number: 100000000000n, value: 'খরব' },
-      { number: 1000000000n, value: 'আরব' },
+      { number: 10n ** 17n, value: 'শঙ্খ' },
+      { number: 10n ** 15n, value: 'পদ্ম' },
+      { number: 10n ** 13n, value: 'নীল' },
+      { number: 10n ** 11n, value: 'খরব' },
+      { number: 10n ** 9n, value: 'আরব' },
       { number: 10000000, value: 'কোটি' },
       { number: 100000, value: 'লাখ' },
       { number: 1000, value: 'হাজার' },
@@ -34,7 +40,7 @@ export default class Locale implements LocaleInterface {
       { number: 99, value: 'নিরানব্বই' },
       { number: 98, value: 'আটানব্বই' },
       { number: 97, value: 'সাতানব্বই' },
-      { number: 96, value: 'ছিয়ানব্বই' },
+      { number: 96, value: 'ছিয়ানব্বই' },
       { number: 95, value: 'পঁচানব্বই' },
       { number: 94, value: 'চুরানব্বই' },
       { number: 93, value: 'তিরানব্বই' },
@@ -250,8 +256,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need bn-BD locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only bn-BD.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -260,8 +266,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

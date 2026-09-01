@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -72,15 +78,15 @@ export default class Locale implements LocaleInterface {
       { number: 40, value: 'አርባኛ' },
       { number: 30, value: 'ሰላሳኛ' },
       { number: 20, value: 'ሃያኛ' },
-      { number: 19, value: 'አስራ ዘጠኝኛ' },
-      { number: 18, value: 'አስራ ስምንትኛ' },
-      { number: 17, value: 'አስራ ሰባትኛ' },
-      { number: 16, value: 'አስራ ስድስትኛ' },
-      { number: 15, value: 'አስራ አምስትኛ' },
-      { number: 14, value: 'አስራ አራትኛ' },
-      { number: 13, value: 'አስራ ሦስትኛ' },
-      { number: 12, value: 'አስራ ሁለትኛ' },
-      { number: 11, value: 'አስራ አንድኛ' },
+      { number: 19, value: 'አስራ ዘጠነኛ' },
+      { number: 18, value: 'አስራ ስምንተኛ' },
+      { number: 17, value: 'አስራ ሰባተኛ' },
+      { number: 16, value: 'አስራ ስድስተኛ' },
+      { number: 15, value: 'አስራ አምስተኛ' },
+      { number: 14, value: 'አስራ አራተኛ' },
+      { number: 13, value: 'አስራ ሦስተኛ' },
+      { number: 12, value: 'አስራ ሁለተኛ' },
+      { number: 11, value: 'አስራ አንደኛ' },
       { number: 10, value: 'አስረኛ' },
       { number: 9, value: 'ዘጠነኛ' },
       { number: 8, value: 'ስምንተኛ' },
@@ -97,8 +103,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need am-ET locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only am-ET.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -107,8 +113,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

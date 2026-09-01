@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -22,14 +28,16 @@ export default class Locale implements LocaleInterface {
       point: 'Virgule',
     },
     numberWordsMapping: [
+      { number: 10n ** 27n, value: 'Quadrilliard' },
+      { number: 10n ** 24n, value: 'Quadrillion' },
+      { number: 10n ** 21n, value: 'Trilliard' },
+      { number: 10n ** 18n, value: 'Trillion' },
       { number: 1000000000000000, value: 'Billiard' },
       { number: 1000000000000, value: 'Billion' },
       { number: 1000000000, value: 'Milliard' },
       { number: 1000000, value: 'Million' },
-      { number: 1000000, value: 'Millions' },
       { number: 1000, value: 'Mille' },
       { number: 100, value: 'Cent' },
-      { number: 100, value: 'Cents' },
       { number: 99, value: 'Nonante-Neuf' },
       { number: 98, value: 'Nonante-Huit' },
       { number: 97, value: 'Nonante-Sept' },
@@ -38,19 +46,18 @@ export default class Locale implements LocaleInterface {
       { number: 94, value: 'Nonante-Quatre' },
       { number: 93, value: 'Nonante-Trois' },
       { number: 92, value: 'Nonante-Deux' },
-      { number: 91, value: 'Nonante-Et-Un' },
+      { number: 91, value: 'Nonante Et Un' },
       { number: 90, value: 'Nonante' },
-      { number: 89, value: 'Quatre-Vingt-Neuf' },
-      { number: 88, value: 'Quatre-Vingt-Huit' },
-      { number: 87, value: 'Quatre-Vingt-Sept' },
-      { number: 86, value: 'Quatre-Vingt-Six' },
-      { number: 85, value: 'Quatre-Vingt-Cinq' },
-      { number: 84, value: 'Quatre-Vingt-Quatre' },
-      { number: 83, value: 'Quatre-Vingt-Trois' },
-      { number: 82, value: 'Quatre-Vingt-Deux' },
-      { number: 81, value: 'Quatre-Vingt-Un' },
-      { number: 80, value: 'Quatre-Vingt' },
-      { number: 80, value: 'Quatre-Vingts' },
+      { number: 89, value: 'Huitante-Neuf' },
+      { number: 88, value: 'Huitante-Huit' },
+      { number: 87, value: 'Huitante-Sept' },
+      { number: 86, value: 'Huitante-Six' },
+      { number: 85, value: 'Huitante-Cinq' },
+      { number: 84, value: 'Huitante-Quatre' },
+      { number: 83, value: 'Huitante-Trois' },
+      { number: 82, value: 'Huitante-Deux' },
+      { number: 81, value: 'Huitante Et Un' },
+      { number: 80, value: 'Huitante' },
       { number: 79, value: 'Septante-Neuf' },
       { number: 78, value: 'Septante-Huit' },
       { number: 77, value: 'Septante-Sept' },
@@ -59,7 +66,7 @@ export default class Locale implements LocaleInterface {
       { number: 74, value: 'Septante-Quatre' },
       { number: 73, value: 'Septante-Trois' },
       { number: 72, value: 'Septante-Deux' },
-      { number: 71, value: 'Septante-Et-Un' },
+      { number: 71, value: 'Septante Et Un' },
       { number: 70, value: 'Septante' },
       { number: 69, value: 'Soixante-Neuf' },
       { number: 68, value: 'Soixante-Huit' },
@@ -69,7 +76,7 @@ export default class Locale implements LocaleInterface {
       { number: 64, value: 'Soixante-Quatre' },
       { number: 63, value: 'Soixante-Trois' },
       { number: 62, value: 'Soixante-Deux' },
-      { number: 61, value: 'Soixante-Et-Un' },
+      { number: 61, value: 'Soixante Et Un' },
       { number: 60, value: 'Soixante' },
       { number: 59, value: 'Cinquante-Neuf' },
       { number: 58, value: 'Cinquante-Huit' },
@@ -79,7 +86,7 @@ export default class Locale implements LocaleInterface {
       { number: 54, value: 'Cinquante-Quatre' },
       { number: 53, value: 'Cinquante-Trois' },
       { number: 52, value: 'Cinquante-Deux' },
-      { number: 51, value: 'Cinquante-Et-Un' },
+      { number: 51, value: 'Cinquante Et Un' },
       { number: 50, value: 'Cinquante' },
       { number: 49, value: 'Quarante-Neuf' },
       { number: 48, value: 'Quarante-Huit' },
@@ -89,7 +96,7 @@ export default class Locale implements LocaleInterface {
       { number: 44, value: 'Quarante-Quatre' },
       { number: 43, value: 'Quarante-Trois' },
       { number: 42, value: 'Quarante-Deux' },
-      { number: 41, value: 'Quarante-Et-Un' },
+      { number: 41, value: 'Quarante Et Un' },
       { number: 40, value: 'Quarante' },
       { number: 39, value: 'Trente-Neuf' },
       { number: 38, value: 'Trente-Huit' },
@@ -99,7 +106,7 @@ export default class Locale implements LocaleInterface {
       { number: 34, value: 'Trente-Quatre' },
       { number: 33, value: 'Trente-Trois' },
       { number: 32, value: 'Trente-Deux' },
-      { number: 31, value: 'Trente-Et-Un' },
+      { number: 31, value: 'Trente Et Un' },
       { number: 30, value: 'Trente' },
       { number: 29, value: 'Vingt-Neuf' },
       { number: 28, value: 'Vingt-Huit' },
@@ -109,7 +116,7 @@ export default class Locale implements LocaleInterface {
       { number: 24, value: 'Vingt-Quatre' },
       { number: 23, value: 'Vingt-Trois' },
       { number: 22, value: 'Vingt-Deux' },
-      { number: 21, value: 'Vingt-Et-Un' },
+      { number: 21, value: 'Vingt Et Un' },
       { number: 20, value: 'Vingt' },
       { number: 19, value: 'Dix-Neuf' },
       { number: 18, value: 'Dix-Huit' },
@@ -133,15 +140,18 @@ export default class Locale implements LocaleInterface {
       { number: 0, value: 'Zéro' },
     ],
     ignoreOneForWords: ['Cent', 'Mille'],
+    pluralMark: 's',
+    pluralWords: ['Billiard', 'Billion', 'Milliard', 'Million'],
+    pluralWordsOnlyWhenTrailing: ['Cent'],
+    useTrailingForCurrency: true,
     ordinalWordsMapping: [
-      { number: 1000000000000000, value: 'Billiardième' },
       { number: 1000000000000, value: 'Billionième' },
       { number: 1000000000, value: 'Milliardième' },
       { number: 1000000, value: 'Millionième' },
       { number: 1000, value: 'Millième' },
       { number: 100, value: 'Centième' },
       { number: 90, value: 'Nonantième' },
-      { number: 80, value: 'Quatre-Vingtième' },
+      { number: 80, value: 'Huitantième' },
       { number: 70, value: 'Septantième' },
       { number: 60, value: 'Soixantième' },
       { number: 50, value: 'Cinquantième' },
@@ -169,8 +179,6 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: 'Premier' },
       { number: 0, value: 'Zéroième' },
     ],
-    pluralMark: 's',
-    pluralWords: ['Billiard', 'Billion', 'Milliard', 'Million'],
     fractionDenominatorMapping: {
       1: { singular: 'Dixième', plural: 'Dixièmes' },
       2: { singular: 'Centième', plural: 'Centièmes' },
@@ -183,8 +191,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need fr-CH locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only fr-CH.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -193,8 +201,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -21,6 +27,7 @@ export default class Locale implements LocaleInterface {
       only: '',
       point: 'Punto',
     },
+    ordinalGenderSuffixMapping: { masculine: 'o', feminine: 'a' },
     numberWordsMapping: [
       { number: 1000000000000000, value: 'Trillon' },
       { number: 1000000000000, value: 'Billon' },
@@ -100,7 +107,6 @@ export default class Locale implements LocaleInterface {
       { number: 1, value: ['Un', 'Uno'], feminineValue: 'Una' },
     ],
     ordinalWordsMapping: [
-      { number: 1000000000000000, value: 'Trillonésimo' },
       { number: 1000000000000, value: 'Billonésimo' },
       { number: 1000000, value: 'Millonésimo' },
       { number: 1000, value: 'Milésimo' },
@@ -128,8 +134,8 @@ export default class Locale implements LocaleInterface {
       { number: 15, value: 'Decimoquinto' },
       { number: 14, value: 'Decimocuarto' },
       { number: 13, value: 'Decimotercero' },
-      { number: 12, value: ['Duodécimo', 'Decimosegundo'] },
-      { number: 11, value: ['Undécimo', 'Decimoprimero'] },
+      { number: 12, value: 'Decimosegundo' },
+      { number: 11, value: 'Decimoprimero' },
       { number: 10, value: 'Décimo' },
       { number: 9, value: 'Noveno' },
       { number: 8, value: 'Octavo' },
@@ -154,8 +160,8 @@ export default class Locale implements LocaleInterface {
 }
 
 /**
- * Per-locale ToNumbers class for tree-shaking.
- * Use this when you only need es-ES locale.
+ * ToNumbers class pre-configured for this locale.
+ * This lightweight entry point bundles only es-ES.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -164,8 +170,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }

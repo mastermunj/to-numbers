@@ -1,4 +1,10 @@
-import { type ConverterOptions, type LocaleConfig, type LocaleInterface, type ToNumbersOptions } from '../types.js';
+import {
+  type ConverterOptions,
+  type LocaleConfig,
+  type LocaleInterface,
+  type NumberResult,
+  type ToNumbersOptions,
+} from '../types.js';
 import { ToNumbersCore } from '../ToNumbersCore.js';
 
 export default class Locale implements LocaleInterface {
@@ -86,18 +92,6 @@ export default class Locale implements LocaleInterface {
       1000: {
         plural: 'Mijë',
       },
-      1000000: {
-        plural: 'Milionë',
-      },
-      1000000000: {
-        plural: 'Miliardë',
-      },
-      1000000000000: {
-        plural: 'Trilionë',
-      },
-      1000000000000000: {
-        plural: 'Kuadrilionë',
-      },
     },
     ordinalWordsMapping: [
       { number: 1000000000000000, value: 'I Kuadrilionti' },
@@ -162,12 +156,7 @@ export default class Locale implements LocaleInterface {
 
 /**
  * ToNumbers class pre-configured for this locale.
- * This is a lightweight version that only bundles this specific locale.
- *
- * @example
- * import { ToWords } from 'to-numbers/sq-AL';
- * const tn = new ToWords();
- * tn.convert(1234);
+ * This lightweight entry point bundles only sq-AL.
  */
 export class ToNumbers extends ToNumbersCore {
   constructor(options: ToNumbersOptions = {}) {
@@ -176,8 +165,9 @@ export class ToNumbers extends ToNumbersCore {
   }
 }
 
-const instance = new ToNumbers();
+let instance: ToNumbers | undefined;
 
-export function toNumbers(words: string, options?: ConverterOptions): number {
-  return instance.convert(words, options);
+/** Convert words to a number for this locale (functional style). */
+export function toNumbers(words: string, options?: ConverterOptions): NumberResult {
+  return (instance ??= new ToNumbers()).convert(words, options);
 }
